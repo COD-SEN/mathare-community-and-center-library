@@ -7,9 +7,9 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-display' })
 
 export const metadata: Metadata = {
-  title: 'Mathare Community Centre Library',
+  title: 'Mathare Community Centre Library | A Glimmer of Hope',
   description:
-    'A welcoming community library in Mathare, Nairobi, creating opportunity through reading, digital skills, mentorship, and learning.',
+    'A community space for reading, learning, digital skills, mentorship and opportunity in Mathare, Nairobi.',
   applicationName: 'Mathare Community Centre Library',
 }
 

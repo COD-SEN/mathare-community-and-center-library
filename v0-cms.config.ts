@@ -11,6 +11,7 @@ export default defineConfig({
         subtitle: z.string().min(1),
         image: fields.image(),
         icon: z.enum(['BookOpen', 'Monitor', 'Trophy', 'Mic2']),
+        order: z.number().int().nonnegative(),
         status: z.enum(['draft', 'published']).default('published'),
       }),
     }),

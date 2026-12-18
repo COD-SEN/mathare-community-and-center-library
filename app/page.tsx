@@ -12,7 +12,6 @@ import {
   Mic2,
   MapPin,
   Mail,
-  Search,
   Menu,
   Handshake,
   Monitor,
@@ -75,6 +74,7 @@ const impact = [
 export default async function Home() {
   const programmes = (await cms.getEntries("programmes"))
     .filter((entry) => entry.data.status === "published")
+    .sort((first, second) => first.data.order - second.data.order)
     .map((entry) => ({
       ...entry.data,
       icon: programmeIcons[entry.data.icon],
@@ -137,21 +137,21 @@ export default async function Home() {
             aria-label="Main navigation">
 
             <a className="active" href="#">Home</a>
-            <a href="#about">About Us <span>⌄</span></a>
-            <a href="#library">Our Library <span>⌄</span></a>
-            <a href="#programmes">Programmes <span>⌄</span></a>
-            <Link href="/student">Student Hub <span>⌄</span></Link>
-            <a href="#opportunities">Opportunities <span>⌄</span></a>
-            <a href="#impact">Our Impact <span>⌄</span></a>
-            <a href="#get-involved">Get Involved <span>⌄</span></a>
+            <a href="#about">About Us <span className="nav-chevron" aria-hidden="true" /></a>
+            <a href="#library">Our Library <span className="nav-chevron" aria-hidden="true" /></a>
+            <a href="#programmes">Programmes <span className="nav-chevron" aria-hidden="true" /></a>
+            <Link href="/student">Student Hub <span className="nav-chevron" aria-hidden="true" /></Link>
+            <a href="#get-involved">Opportunities <span className="nav-chevron" aria-hidden="true" /></a>
+            <a href="#impact">Our Impact <span className="nav-chevron" aria-hidden="true" /></a>
+            <a href="#get-involved">Get Involved <span className="nav-chevron" aria-hidden="true" /></a>
             <a href="#contact">Contact</a>
 
           </nav>
 
-          <a className="search-button"
-            href="#contact" aria-label="Search">
-            <Search size={19}/>
-          </a>
+          <Link className="search-button"
+            href="/student" aria-label="Open the student hub">
+            <GraduationCap size={19}/>
+          </Link>
 
           <details className="mobile-menu">
 
