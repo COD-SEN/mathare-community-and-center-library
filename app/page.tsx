@@ -48,31 +48,13 @@ const pillars = [
   },
 ];
 
-const impact = [
-  {
-    icon: BookOpen,
-    value: "A growing",
-    label: "community library"
-  },
-  {
-    icon: Users,
-    value: "Young minds",
-    label: "supported every day"
-  },
-  {
-    icon: Trophy,
-    value: "Skills &",
-    label: "talents developed"
-  },
-  {
-    icon: Handshake,
-    value: "Local",
-    label: "partners & supporters"
-  },
-];
-
 export default async function Home() {
-  const programmes = (await cms.getEntries("programmes"))
+  const [programmeEntries, galleryEntries, highlightEntries] = await Promise.all([
+    cms.getEntries("programmes"),
+    cms.getEntries("libraryGallery"),
+    cms.getEntries("communityHighlights"),
+  ]);
+  const programmes = programmeEntries
     .filter((entry) => entry.data.status === "published")
     .sort((first, second) => first.data.order - second.data.order)
     .map((entry) => ({
@@ -80,6 +62,12 @@ export default async function Home() {
       icon: programmeIcons[entry.data.icon],
       href: "#programmes",
     }));
+  const gallery = galleryEntries
+    .filter((entry) => entry.data.status === "published")
+    .sort((first, second) => first.data.order - second.data.order);
+  const highlight = highlightEntries
+    .filter((entry) => entry.data.status === "published")
+    .sort((first, second) => first.data.order - second.data.order)[0]?.data;
 
   return (
     <main>
@@ -259,6 +247,35 @@ export default async function Home() {
       </section>
 
 
+      {gallery.length > 0 && (
+        <section className="library-gallery-section" aria-labelledby="library-gallery-title">
+          <div className="container">
+            <div className="section-heading gallery-heading">
+              <div>
+                <p className="eyebrow">A LOOK INSIDE</p>
+                <h2 id="library-gallery-title"><span />Life at the library</h2>
+              </div>
+              <p>Books, shared learning, and time together at Mathare Community Centre Library.</p>
+            </div>
+            <div className="gallery-grid">
+              {gallery.map(({ slug, data }) => (
+                <figure className="gallery-card" key={slug}>
+                  <div className="gallery-photo">
+                    <Image
+                      src={data.image}
+                      alt={data.altText}
+                      fill
+                      sizes="(max-width: 620px) 46vw, (max-width: 1000px) 30vw, 360px"
+                    />
+                  </div>
+                  <figcaption>{data.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* PROGRAMMES */}
 
       <section className="programmes-section container"
@@ -351,71 +368,68 @@ export default async function Home() {
       {/* IMPACT SECTION */}
 
       <section className="impact-band" id="impact">
-
         <div className="impact-inner container">
-
           <div className="impact-title">
             <h2>Our Impact</h2>
-            <span/>
+            <span />
           </div>
-
-          {impact.map(({icon: Icon, value, label}) => (
-
-            <div className="impact-stat" key={label}>
-
-              <Icon size={29}/>
-
+          {highlight && (
+            <div className="impact-stat">
+              <Users size={29} />
               <div>
-                <strong>{value}</strong>
-                <small>{label}</small>
+                <strong>{highlight.impactNumber}</strong>
+                <small>{highlight.impactLabel}</small>
               </div>
-
             </div>
-
-          ))}
-
+          )}
           <a className="impact-cta" href="#get-involved">
-
-            <Handshake size={34}/>
-
+            <Handshake size={34} />
             <span>
               <strong>Be Part of the Story</strong>
               <small>Volunteer. Donate. Partner.</small>
             </span>
-
             <b>
               Get Involved
-              <ArrowRight size={14}/>
+              <ArrowRight size={14} />
             </b>
-
           </a>
-
         </div>
       </section>
 
+      {/* COMMUNITY STORY */}
 
-      {/* ABOUT US */}
-
-      <section className="below-fold container"
-        id="about">
-
-        <div>
-          <p className="eyebrow">OUR STORY</p>
-
-          <h2>
-            A community space where potential finds a path.
-          </h2>
-        </div>
-
-        <p>
-          Mathare Community Centre Library brings people
-          together through reading, learning, technology,
-          creativity and mentorship. We believe every learner
-          deserves access to knowledge and the encouragement
-          to imagine a brighter future.
-        </p>
-
-      </section>
+      {highlight && (
+        <section className="community-impact container" id="about" aria-labelledby="community-impact-title">
+          <div className="community-copy">
+            <p className="eyebrow">{highlight.eyebrow}</p>
+            <h2 id="community-impact-title">{highlight.title}</h2>
+            <p className="community-lede">{highlight.summary}</p>
+            <p className="community-context">{highlight.context}</p>
+            <div className="community-support">
+              <p className="eyebrow">WITH THANKS TO</p>
+              <strong>{highlight.supporter}</strong>
+              <p>{highlight.supporterNote}</p>
+            </div>
+            <a className="community-contact" href={`mailto:${highlight.contactEmail}`}>
+              <Mail size={16} />
+              {highlight.contactEmail}
+            </a>
+          </div>
+          <figure className="community-source">
+            <Image
+              src={highlight.sourceImage}
+              alt={highlight.sourceAlt}
+              width={1080}
+              height={1040}
+              sizes="(max-width: 620px) 100vw, 390px"
+            />
+            <figcaption>
+              <span className="community-source-label">COMMUNITY UPDATE</span>
+              {highlight.sourceCaption}
+            </figcaption>
+          </figure>
+        </section>
+      )}
 
 
       {/* GET INVOLVED */}
@@ -490,9 +504,9 @@ export default async function Home() {
               Mathare, Nairobi, Kenya
             </span>
 
-            <a href="#get-involved">
+            <a href={highlight ? `mailto:${highlight.contactEmail}` : "#get-involved"}>
               <Mail size={15}/>
-              Get in touch with the library
+              {highlight ? highlight.contactEmail : "Get in touch with the library"}
             </a>
 
           </div>
