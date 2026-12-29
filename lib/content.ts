@@ -1,4 +1,5 @@
 import { cms } from './cms'
+import type { GalleryCategory } from './photos'
 
 export const PROGRAMME_ICONS = ['BookOpen', 'Monitor', 'Trophy', 'Mic2'] as const
 export type ProgrammeIconName = (typeof PROGRAMME_ICONS)[number]
@@ -9,6 +10,8 @@ export type Programme = {
   subtitle: string
   description?: string
   image: string
+  imageAlt?: string
+  imagePosition?: string
   icon: ProgrammeIconName
 }
 
@@ -29,6 +32,9 @@ export type GalleryItem = {
   image: string
   caption?: string
   date?: string
+  category: GalleryCategory
+  featured: boolean
+  order: number
 }
 
 export async function getProgrammes(): Promise<Programme[]> {
@@ -42,6 +48,8 @@ export async function getProgrammes(): Promise<Programme[]> {
       subtitle: entry.data.subtitle,
       description: entry.data.description,
       image: entry.data.image,
+      imageAlt: entry.data.imageAlt,
+      imagePosition: entry.data.imagePosition,
       icon: entry.data.icon as ProgrammeIconName,
     }))
 }
@@ -91,6 +99,9 @@ export async function getGalleryItems(): Promise<GalleryItem[]> {
       image: entry.data.image,
       caption: entry.data.caption,
       date: entry.data.date,
+      category: (entry.data.category ?? 'spaces') as GalleryCategory,
+      featured: entry.data.featured ?? false,
+      order: entry.data.order ?? 100,
     }))
-    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+    .sort((a, b) => a.order - b.order)
 }

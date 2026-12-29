@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CtaBand } from '@/components/site/cta-band'
 import { PageHero } from '@/components/site/page-hero'
+import { PhotoGrid, type PhotoGridItem } from '@/components/site/photo-grid'
 import { pageMetadata } from '@/lib/metadata'
 import { partners } from '@/lib/site'
 
@@ -10,6 +11,19 @@ export const metadata = pageMetadata({
     'Meet the partner organisations supporting Mathare Community Centre Library: Bildung fördert Entwicklung e.V., Brooklyn Book Bodega, Leapfrog, Shine A Light CBO and Dehabroad.',
   path: '/partners',
 })
+
+const partnerPhotos: PhotoGridItem[] = [
+  {
+    src: '/images/library/donation-cheque.jpg',
+    alt: 'A cheque for library needs presented to the library team in front of the building.',
+    caption: 'A donation cheque presented for library needs.',
+  },
+  {
+    src: '/images/library/laptop-donation-group.jpg',
+    alt: "Young people and supporters holding up laptops donated to the library's computer programme.",
+    caption: "Laptops donated for the library's computer programme.",
+  },
+]
 
 export default function PartnersPage() {
   return (
@@ -61,6 +75,20 @@ export default function PartnersPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="border-t border-line">
+        <div className="container py-16 sm:py-20">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Partners in action</p>
+            <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+              Support turning into books, laptops and learning.
+            </h2>
+          </div>
+          <div className="mt-10">
+            <PhotoGrid photos={partnerPhotos} columns={2} />
+          </div>
+        </div>
       </section>
 
       <section className="border-t border-line bg-white">

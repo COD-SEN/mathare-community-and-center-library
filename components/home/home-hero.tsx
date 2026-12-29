@@ -1,9 +1,9 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Clock, MapPin } from 'lucide-react'
 import { site, verifiedStats } from '@/lib/site'
+import { HeroSlideshow, type SlideshowPhoto } from './hero-slideshow'
 
-export function HomeHero() {
+export function HomeHero({ slides }: { slides: SlideshowPhoto[] }) {
   return (
     <>
       <section className="on-dark relative isolate overflow-hidden bg-forest-deep text-cream">
@@ -45,22 +45,7 @@ export function HomeHero() {
           </div>
 
           <div className="flex flex-col gap-4">
-            <figure className="overflow-hidden rounded-2xl border border-cream/15 bg-forest">
-              <div className="relative aspect-[4/3]">
-                <Image
-                  src="/images/library-hero.webp"
-                  alt="Illustration of children reading together at wooden tables in a library lined with bookshelves"
-                  fill
-                  preload
-                  sizes="(min-width: 1024px) 560px, 100vw"
-                  className="object-cover"
-                />
-              </div>
-              <figcaption className="flex items-center justify-between gap-3 border-t border-cream/10 bg-forest-deep px-4 py-2.5 text-[11px] text-cream/65">
-                <span>Illustrative image — not a photograph of the library.</span>
-                <span className="photo-tag shrink-0">Illustration</span>
-              </figcaption>
-            </figure>
+            <HeroSlideshow photos={slides} />
 
             <dl className="index-card index-card-dark grid grid-cols-1 gap-x-6 gap-y-5 p-6 pt-9 backdrop-blur sm:grid-cols-2">
               <div>

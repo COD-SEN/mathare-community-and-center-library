@@ -41,10 +41,11 @@ export default function TermsPage() {
 
       <h2>3. Images and intellectual property</h2>
       <p>
-        The text, design, graphics and illustrations on this website belong to the library or{' '}
-        {site.operator}, or are used with permission. Images on this website are
-        illustrations unless stated otherwise. You may share links to our pages, but you may not
-        copy or reuse our content for commercial purposes without our written permission.
+        The text, design, graphics and photographs on this website belong to the library or{' '}
+        {site.operator}, or are used with permission. Photographs of the library may not be
+        copied or reused without our written permission. You may share links to our pages, but
+        you may not copy or reuse our content for commercial purposes without our written
+        permission.
       </p>
 
       <h2>4. Student Hub (where available)</h2>

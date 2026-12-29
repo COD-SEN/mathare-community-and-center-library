@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, BookPlus, Handshake, HeartHandshake, Mail, Phone, Users } from 'lucide-react'
 import { CtaBand } from '@/components/site/cta-band'
@@ -170,30 +171,46 @@ export default function GetInvolvedPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-white p-7 sm:p-8">
-            <h3 className="font-serif text-2xl font-bold text-forest-deep">
-              Ways volunteers help
-            </h3>
-            <ul className="mt-5 grid gap-3 text-[15px] text-ink">
-              {[
-                'Reading with pupils and students',
-                'Supporting sessions and activities',
-                'Sharing digital or professional skills',
-                'Helping at library events and community outreach',
-              ].map((item) => (
-                <li key={item} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="mt-[7px] size-2 shrink-0 rounded-sm bg-terracotta"
-                  />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 text-sm leading-relaxed text-ink-soft">
-              All volunteer roles are arranged with the library team. Get in touch to find the
-              right fit.
-            </p>
+          <div className="flex flex-col gap-5">
+            <figure className="mx-auto w-full max-w-[393px] overflow-hidden rounded-2xl border border-line bg-white">
+              <Image
+                src="/images/library/volunteers-sorting-books.jpg"
+                alt="Volunteers sorting through a donation of books at the library."
+                width={393}
+                height={590}
+                sizes="(min-width: 1024px) 393px, 100vw"
+                className="h-auto w-full"
+              />
+              <figcaption className="border-t border-line px-4 py-3 text-sm text-ink-soft">
+                Volunteers sorting a donation of books at the library.
+              </figcaption>
+            </figure>
+
+            <div className="rounded-2xl border border-line bg-white p-7 sm:p-8">
+              <h3 className="font-serif text-2xl font-bold text-forest-deep">
+                Ways volunteers help
+              </h3>
+              <ul className="mt-5 grid gap-3 text-[15px] text-ink">
+                {[
+                  'Reading with pupils and students',
+                  'Supporting sessions and activities',
+                  'Sharing digital or professional skills',
+                  'Helping at library events and community outreach',
+                ].map((item) => (
+                  <li key={item} className="flex gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[7px] size-2 shrink-0 rounded-sm bg-terracotta"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-sm leading-relaxed text-ink-soft">
+                All volunteer roles are arranged with the library team. Get in touch to find the
+                right fit.
+              </p>
+            </div>
           </div>
         </div>
       </section>

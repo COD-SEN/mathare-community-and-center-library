@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { ArrowRight, BookOpen, Laptop, Trophy, Users } from 'lucide-react'
 import { CtaBand } from '@/components/site/cta-band'
 import { PageHero } from '@/components/site/page-hero'
+import { PhotoGrid, type PhotoGridItem } from '@/components/site/photo-grid'
 import { pageMetadata } from '@/lib/metadata'
+import { photoDimensions } from '@/lib/photos'
 import { site, values } from '@/lib/site'
 
 export const metadata = pageMetadata({
@@ -21,6 +23,46 @@ const glance = [
   { label: 'Operated by', value: 'Hope and Dignity Kenya' },
   { label: 'Location', value: 'Mathare, Nairobi, Kenya' },
   { label: 'Open', value: 'Mon–Sat · 7:00 AM–5:00 PM' },
+]
+
+const storyPhoto = {
+  src: '/images/library/pupils-in-classroom.jpg',
+  ...photoDimensions('/images/library/pupils-in-classroom.jpg'),
+  alt: 'Pupils at work at their desks during a class session.',
+  caption: 'A class session at the library.',
+}
+
+const historyPhotos: PhotoGridItem[] = [
+  {
+    src: '/images/library/early-construction-woodwork.png',
+    alt: 'Builders raising the timber frame during early construction at the library site.',
+    caption: 'Early construction: builders raising the timber frame.',
+  },
+  {
+    src: '/images/library/container-building-construction.png',
+    alt: 'Builders fixing the roof frame of the red container building.',
+    caption: 'Building the red container that became the library.',
+  },
+  {
+    src: '/images/library/children-on-library-steps.jpg',
+    alt: 'Pupils and students on the steps of the red library building, beneath the Mathare Community Centre Library sign.',
+    caption: 'The library today, with learners on its steps.',
+  },
+  {
+    src: '/images/library-building.jpg',
+    alt: 'Mathare Community Centre Library seen from the roadside, with the welcome sign in the foreground.',
+    caption: 'The library and its welcome sign, seen from the road.',
+  },
+  {
+    src: '/images/library/glimmer-of-hope-door.jpg',
+    alt: "The painted 'A Glimmer of Hope' library sign on the red wall, among silhouettes of children.",
+    caption: 'The painted sign on the library’s red wall.',
+  },
+  {
+    src: '/images/library/painted-quote-wall.jpg',
+    alt: 'A painted quote on the library’s wooden wall: Change yourself and you will change the world.',
+    caption: '“Change yourself and you will change the world.”',
+  },
 ]
 
 export default function AboutPage() {
@@ -66,18 +108,16 @@ export default function AboutPage() {
 
         <div className="flex flex-col gap-6">
           <figure className="overflow-hidden rounded-2xl border border-line bg-white">
-            <div className="relative aspect-[16/10]">
-              <Image
-                src="/images/library-team.webp"
-                alt="Illustration of a mentor helping students with their schoolwork at a library table"
-                fill
-                sizes="(min-width: 1024px) 520px, 100vw"
-                className="object-cover"
-              />
-              <span className="photo-tag absolute right-4 top-4">Illustration</span>
-            </div>
-            <figcaption className="border-t border-line px-4 py-2.5 text-[11px] text-ink-soft">
-              Illustrative image — not a photograph of the library.
+            <Image
+              src={storyPhoto.src}
+              alt={storyPhoto.alt}
+              width={storyPhoto.width}
+              height={storyPhoto.height}
+              sizes="(min-width: 1024px) 520px, 100vw"
+              className="h-auto w-full"
+            />
+            <figcaption className="border-t border-line px-4 py-2.5 text-[13px] text-ink-soft">
+              {storyPhoto.caption}
             </figcaption>
           </figure>
 
@@ -126,21 +166,39 @@ export default function AboutPage() {
         </div>
       </section>
 
+      <section className="border-b border-line bg-white">
+        <div className="container py-16 sm:py-20">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Our history</p>
+            <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+              From timber frame to reading room.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-ink-soft sm:text-[17px]">
+              The library was built step by step in Mathare. These photographs from the
+              library&apos;s own collection record how the building took shape, and the signs that
+              greet readers today.
+            </p>
+          </div>
+          <div className="mt-10">
+            <PhotoGrid photos={historyPhotos} columns={3} />
+          </div>
+        </div>
+      </section>
+
       <section className="container py-16 sm:py-20">
         <div className="grid gap-6 lg:grid-cols-2">
           <article className="index-card flex flex-col p-7 pt-11 sm:p-8 sm:pt-12">
             <p className="eyebrow">Founder</p>
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
               <figure className="w-44 shrink-0 overflow-hidden rounded-xl border border-line bg-cream-deep sm:w-52">
-                <div className="relative aspect-[4/5]">
-                  <Image
-                    src="/images/founder-john-wesonga.jpg"
-                    alt="John Wesonga Mang'eni, founder of Mathare Community Centre Library, standing in front of the library building"
-                    fill
-                    sizes="(min-width: 640px) 208px, 176px"
-                    className="object-cover"
-                  />
-                </div>
+                <Image
+                  src="/images/founder-john-wesonga.jpg"
+                  alt="John Wesonga Mang'eni, founder of Mathare Community Centre Library, standing below the library sign"
+                  width={229}
+                  height={286}
+                  sizes="(min-width: 640px) 208px, 176px"
+                  className="h-auto w-full"
+                />
               </figure>
               <div className="min-w-0">
                 <h2 className="font-serif text-2xl font-bold leading-tight text-forest-deep">

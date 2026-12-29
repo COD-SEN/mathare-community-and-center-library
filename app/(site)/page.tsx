@@ -6,11 +6,19 @@ import { CtaBand } from '@/components/site/cta-band'
 import { LibraryMap } from '@/components/site/library-map'
 import { ProgrammeCard } from '@/components/site/programme-card'
 import { StoriesPreview } from '@/components/site/stories-preview'
-import { getProgrammes, getStories } from '@/lib/content'
+import { getGalleryItems, getProgrammes, getStories } from '@/lib/content'
+import { photoDimensions } from '@/lib/photos'
 import { pageMetadata } from '@/lib/metadata'
 import { fullAddress, partners, site, values } from '@/lib/site'
 
 const valueIcons = { BookOpen, Laptop, Users, Trophy } as const
+
+const readingRoomPhoto = {
+  src: '/images/library/reading-picture-books.jpg',
+  ...photoDimensions('/images/library/reading-picture-books.jpg'),
+  alt: 'Pupils reading picture books at their desks during a reading session.',
+  caption: "A reading session in the library's reading room.",
+}
 
 export const metadata = pageMetadata({
   title: 'Mathare Community Centre Library | Mathare, Nairobi',
@@ -29,11 +37,25 @@ const libraryOffers = [
 ]
 
 export default async function HomePage() {
-  const [programmes, stories] = await Promise.all([getProgrammes(), getStories()])
+  const [programmes, stories, gallery] = await Promise.all([
+    getProgrammes(),
+    getStories(),
+    getGalleryItems(),
+  ])
+
+  const slides = gallery
+    .filter((item) => item.featured)
+    .map((item) => ({
+      slug: item.slug,
+      src: item.image,
+      title: item.title,
+      alt: item.caption ?? item.title,
+      caption: item.caption,
+    }))
 
   return (
     <main>
-      <HomeHero />
+      <HomeHero slides={slides} />
 
       <section className="container grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
         <div>
@@ -95,18 +117,16 @@ export default async function HomePage() {
 
       <section className="container grid gap-12 py-16 sm:py-20 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-16">
         <figure className="order-2 overflow-hidden rounded-2xl border border-line bg-white lg:order-1">
-          <div className="relative aspect-[4/3]">
-            <Image
-              src="/images/library-reading.webp"
-              alt="Illustration of a young reader absorbed in a picture book at a wooden library table"
-              fill
-              sizes="(min-width: 1024px) 540px, 100vw"
-              className="object-cover"
-            />
-            <span className="photo-tag absolute right-4 top-4">Illustration</span>
-          </div>
-          <figcaption className="border-t border-line px-4 py-2.5 text-[11px] text-ink-soft">
-            Illustrative image — not a photograph of the library.
+          <Image
+            src={readingRoomPhoto.src}
+            alt={readingRoomPhoto.alt}
+            width={readingRoomPhoto.width}
+            height={readingRoomPhoto.height}
+            sizes="(min-width: 1024px) 540px, 100vw"
+            className="h-auto w-full"
+          />
+          <figcaption className="border-t border-line px-4 py-2.5 text-[13px] text-ink-soft">
+            {readingRoomPhoto.caption}
           </figcaption>
         </figure>
 

@@ -15,7 +15,9 @@ import {
 import { CtaBand } from '@/components/site/cta-band'
 import { LibraryMap } from '@/components/site/library-map'
 import { PageHero } from '@/components/site/page-hero'
+import { PhotoGrid, type PhotoGridItem } from '@/components/site/photo-grid'
 import { pageMetadata } from '@/lib/metadata'
+import { photoDimensions } from '@/lib/photos'
 import { fullAddress, site } from '@/lib/site'
 
 export const metadata = pageMetadata({
@@ -55,6 +57,31 @@ const offerings = [
     icon: Mic2,
     title: 'The Next Generation',
     text: 'Leadership and mentorship for young people ready to take their next step.',
+  },
+]
+
+const insidePhoto = {
+  src: '/images/library/library-shelves-counter.jpg',
+  ...photoDimensions('/images/library/library-shelves-counter.jpg'),
+  alt: 'Bookshelves and the red lending counter inside Mathare Community Centre Library.',
+  caption: 'Inside the library: the shelves, the red counter and the book collection.',
+}
+
+const lookAroundPhotos: PhotoGridItem[] = [
+  {
+    src: '/images/library/classroom-book-distribution.jpg',
+    alt: 'Stacks of books laid out on the desks of the reading room.',
+    caption: 'Stacks of books laid out on the desks of the reading room.',
+  },
+  {
+    src: '/images/library/children-holding-books.jpg',
+    alt: 'Young readers holding up the books they picked at the library.',
+    caption: 'Young readers with the books they chose.',
+  },
+  {
+    src: '/images/library/library-sign-visitors.jpg',
+    alt: "Visitors standing in front of the library's welcome sign.",
+    caption: 'Visitors at the welcome sign.',
   },
 ]
 
@@ -119,18 +146,16 @@ export default function LibraryPage() {
 
         <div className="flex flex-col gap-6">
           <figure className="overflow-hidden rounded-2xl border border-line bg-white">
-            <div className="relative aspect-[4/3]">
-              <Image
-                src="/images/library-classroom.webp"
-                alt="Illustration of students practising digital skills on laptops with a facilitator"
-                fill
-                sizes="(min-width: 1024px) 520px, 100vw"
-                className="object-cover"
-              />
-              <span className="photo-tag absolute right-4 top-4">Illustration</span>
-            </div>
-            <figcaption className="border-t border-line px-4 py-2.5 text-[11px] text-ink-soft">
-              Illustrative image — not a photograph of the library.
+            <Image
+              src={insidePhoto.src}
+              alt={insidePhoto.alt}
+              width={insidePhoto.width}
+              height={insidePhoto.height}
+              sizes="(min-width: 1024px) 520px, 100vw"
+              className="h-auto w-full"
+            />
+            <figcaption className="border-t border-line px-4 py-2.5 text-[13px] text-ink-soft">
+              {insidePhoto.caption}
             </figcaption>
           </figure>
 
@@ -202,6 +227,26 @@ export default function LibraryPage() {
                 <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{text}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div className="container py-16 sm:py-20">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="eyebrow">A look around</p>
+              <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+                The room, the books and the people.
+              </h2>
+            </div>
+            <Link href="/gallery" className="link-arrow shrink-0">
+              Full gallery
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="mt-10">
+            <PhotoGrid photos={lookAroundPhotos} columns={3} />
           </div>
         </div>
       </section>
@@ -305,14 +350,14 @@ export default function LibraryPage() {
 
           <div className="flex flex-col justify-between gap-8 rounded-2xl border border-line bg-cream p-7 sm:p-9">
             <div>
-              <p className="eyebrow">A note on our images</p>
+              <p className="eyebrow">From the gallery</p>
               <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep">
-                Photographs where we have them, illustrations where we don&apos;t.
+                Every photograph is of the real library.
               </h2>
               <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">
-                Photographs of the library building and its welcome sign are authentic images
-                supplied by the library. Illustrations used elsewhere are labelled as
-                illustrations until more photographs of programmes and activities are available.
+                All photographs on this website were supplied by Mathare Community Centre
+                Library and show the building, its books, its learners and its volunteers.
+                Browse the full collection in the gallery.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">

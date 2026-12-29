@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react'
 import { ContactForm } from '@/components/site/contact-form'
 import { LibraryMap } from '@/components/site/library-map'
@@ -103,6 +104,20 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
           </div>
 
           <LibraryMap className="h-64 w-full border-0" />
+
+          <figure className="max-w-[260px] overflow-hidden rounded-xl border border-line bg-white">
+            <Image
+              src="/images/library-sign.jpg"
+              alt="The red welcome sign at the library entrance, listing its services."
+              width={229}
+              height={164}
+              sizes="260px"
+              className="h-auto w-full"
+            />
+            <figcaption className="border-t border-line px-4 py-2.5 text-[13px] text-ink-soft">
+              The welcome sign at the library entrance.
+            </figcaption>
+          </figure>
         </div>
 
         <div id="contact-form" className="scroll-mt-24">
