@@ -1,90 +1,86 @@
 -- Student profiles for the Mathare Community Centre Library student portal.
--- Idempotent: safe to run more than once and against an existing profiles table.
-
-create table if not exists public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
-  full_name text not null default '',
-  email text,
-  role text not null default 'student' check (role in ('student', 'librarian', 'admin')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-alter table public.profiles add column if not exists full_name text not null default '';
-alter table public.profiles add column if not exists email text;
-alter table public.profiles add column if not exists role text not null default 'student';
-alter table public.profiles add column if not exists created_at timestamptz not null default now();
-alter table public.profiles add column if not exists updated_at timestamptz not null default now();
+--
+-- This mirrors the schema that already exists in the live Supabase project
+-- (`profiles` + `app_role` + the `on_auth_user_created` trigger + the
+-- "Read own profile" RLS policy). It is kept in the repo as the source of
+-- truth for fresh environments and only creates what is missing, so running
+-- it against the existing project is a no-op that does not change roles,
+-- grants or RLS policies.
 
 do $$
 begin
   if not exists (
-    select 1 from pg_constraint where conname = 'profiles_role_check' and conrelid = 'public.profiles'::regclass
+    select 1
+    from pg_type t
+    join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = 'public' and t.typname = 'app_role'
   ) then
-    alter table public.profiles
-      add constraint profiles_role_check check (role in ('student', 'librarian', 'admin')) not valid;
+    create type public.app_role as enum ('student', 'librarian', 'admin');
   end if;
 end $$;
 
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name text,
+  role public.app_role not null default 'student',
+  school_name text,
+  created_at timestamptz not null default now()
+);
+
 alter table public.profiles enable row level security;
 
--- Students can read their own profile and may only change full_name.
--- role, email and id stay server-controlled (trigger + admin tooling).
-revoke all on table public.profiles from anon, authenticated;
-grant select on table public.profiles to authenticated;
-grant update (full_name) on table public.profiles to authenticated;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'profiles' and policyname = 'Read own profile'
+  ) then
+    create policy "Read own profile"
+      on public.profiles
+      for select
+      to authenticated
+      using (auth.uid() = id);
+  end if;
+end $$;
 
-drop policy if exists "Students can view own profile" on public.profiles;
-create policy "Students can view own profile"
-  on public.profiles
-  for select
-  to authenticated
-  using ((select auth.uid()) = id);
-
-drop policy if exists "Students can update own full name" on public.profiles;
-create policy "Students can update own full name"
-  on public.profiles
-  for update
-  to authenticated
-  using ((select auth.uid()) = id)
-  with check ((select auth.uid()) = id);
-
--- Every new auth user gets a student profile. The role is set by this
--- trigger, never from user-editable sign-up metadata.
-create or replace function public.handle_new_student()
+-- Every new auth user gets a student profile. The role comes from the column
+-- default ('student'), never from user-editable sign-up metadata.
+create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
-begin
-  insert into public.profiles (id, full_name, email, role)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    new.email,
-    'student'
+as $function$
+BEGIN
+  INSERT INTO public.profiles (id, full_name)
+  VALUES (
+    NEW.id,
+    COALESCE(NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'full_name'), ''), NEW.email, 'Student')
   )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$function$;
 
-revoke all on function public.handle_new_student() from public, anon, authenticated;
+do $$
+begin
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'auth.users'::regclass
+      and tgname = 'on_auth_user_created'
+      and not tgisinternal
+  ) then
+    create trigger on_auth_user_created
+      after insert on auth.users
+      for each row execute function public.handle_new_user();
+  end if;
+end $$;
 
-drop trigger if exists on_auth_user_created_student_profile on auth.users;
-create trigger on_auth_user_created_student_profile
-  after insert on auth.users
-  for each row execute function public.handle_new_student();
-
--- Backfill profiles for students who confirmed before the trigger existed.
-insert into public.profiles (id, full_name, email, role, created_at)
+-- Backfill profiles for auth users created before the trigger existed.
+insert into public.profiles (id, full_name)
 select
   u.id,
-  coalesce(u.raw_user_meta_data ->> 'full_name', ''),
-  u.email,
-  'student',
-  coalesce(u.created_at, now())
+  coalesce(nullif(btrim(u.raw_user_meta_data ->> 'full_name'), ''), u.email, 'Student')
 from auth.users u
 where not exists (select 1 from public.profiles p where p.id = u.id)
 on conflict (id) do nothing;

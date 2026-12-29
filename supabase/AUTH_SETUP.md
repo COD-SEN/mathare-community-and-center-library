@@ -68,9 +68,23 @@ Make sure `.SiteURL` is the production domain from step 2. The default
 `/auth/confirm?code=...`), but it requires the student to open the link in the
 same browser they registered in.
 
-## 5. Database migration
+## 5. Database (already provisioned)
 
-`supabase/migrations/20261229000000_student_profiles.sql` creates the
-`profiles` table, RLS policies (own-row read, own `full_name` update only), and
-the `on_auth_user_created_student_profile` trigger that inserts a `student`
-profile for every new `auth.users` row.
+The Supabase project already contains everything the student portal reads, so
+no schema change was applied:
+
+- `public.profiles` — `id` (→ `auth.users.id`, cascade delete), `full_name`,
+  `role public.app_role not null default 'student'` (`student | librarian | admin`),
+  `school_name`, `created_at`
+- RLS enabled, policy **"Read own profile"**: `SELECT` for `authenticated` where
+  `auth.uid() = id`
+- `public.handle_new_user()` (security definer, `search_path = ''`) plus the
+  `on_auth_user_created` trigger on `auth.users`, which inserts a `student`
+  profile for every new auth user using the sign-up metadata `full_name`
+  (falling back to email) — the role always comes from the column default
+- A backfill so existing auth users always have a profile row
+
+`supabase/migrations/20261229000000_student_profiles.sql` mirrors that exact
+schema for fresh environments. It only creates objects that are missing, so
+running it against this project is a no-op that leaves the existing enum,
+policies, grants and trigger untouched.
