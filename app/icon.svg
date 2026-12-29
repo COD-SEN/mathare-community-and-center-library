@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mathare Community Centre Library">
+  <rect width="64" height="64" rx="14" fill="#1B4332"/>
+  <path d="M13 20.5c6.4-2.6 12-2.1 19 1.6 7-3.7 12.6-4.2 19-1.6v23.8c-6.4-2.3-12-1.9-19 1.6-7-3.5-12.6-3.9-19-1.6V20.5z" fill="none" stroke="#FDF8F2" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M32 22.4v23.5" stroke="#E07A5F" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

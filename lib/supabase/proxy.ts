@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { LOGIN_PATH, STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 
 const PROTECTED_PREFIXES = [STUDENT_DASHBOARD_PATH]
 const GUEST_ONLY_PATHS = ['/auth/login', '/auth/sign-up']
@@ -12,6 +13,12 @@ function redirectWithSessionCookies(url: URL, response: NextResponse) {
 }
 
 export async function updateSession(request: NextRequest) {
+  // The Student Hub needs Supabase credentials. Without them, let every
+  // request through so the public site keeps working.
+  if (!isSupabaseConfigured()) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

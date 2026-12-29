@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getEmailRedirectTo } from '@/lib/auth/site-url'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
 import type { AuthFormState, SignUpField } from '@/lib/auth/state'
 
@@ -74,6 +75,14 @@ export async function signUpStudent(
   _prevState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!isSupabaseConfigured()) {
+    return {
+      status: 'error',
+      message:
+        'Online student accounts are not available yet. Please contact the library and the team will help you register.',
+    }
+  }
+
   const parsed = signUpSchema.safeParse({
     fullName: String(formData.get('fullName') ?? ''),
     email: String(formData.get('email') ?? '').trim().toLowerCase(),
@@ -124,6 +133,15 @@ export async function signInStudent(
   _prevState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!isSupabaseConfigured()) {
+    return {
+      status: 'error',
+      code: 'unexpected',
+      message:
+        'Online student accounts are not available yet. Please contact the library for help with your studies.',
+    }
+  }
+
   const parsed = signInSchema.safeParse({
     email: String(formData.get('email') ?? '').trim().toLowerCase(),
     password: String(formData.get('password') ?? ''),
@@ -180,6 +198,13 @@ export async function resendConfirmation(
   _prevState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!isSupabaseConfigured()) {
+    return {
+      status: 'error',
+      message: 'Online student accounts are not available yet. Please contact the library for help.',
+    }
+  }
+
   const email = String(formData.get('email') ?? '').trim().toLowerCase()
   const parsed = z.email('Enter a valid email address.').safeParse(email)
 
