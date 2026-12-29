@@ -37,7 +37,9 @@ export const site = {
 
 export const primaryNav = [
   { href: '/about', label: 'About' },
+  { href: '/history', label: 'Our History' },
   { href: '/library', label: 'Our Library' },
+  { href: '/stories', label: 'Our Stories' },
   { href: '/programmes', label: 'Programmes' },
   { href: '/impact', label: 'Impact' },
   { href: '/partners', label: 'Partners' },
@@ -52,7 +54,9 @@ export const footerNav = [
     heading: 'Explore',
     links: [
       { href: '/about', label: 'About Us' },
+      { href: '/history', label: 'Our History' },
       { href: '/library', label: 'Our Library' },
+      { href: '/stories', label: 'Our Stories' },
       { href: '/programmes', label: 'Programmes' },
       { href: '/impact', label: 'Our Impact' },
       { href: '/partners', label: 'Our Partners' },
@@ -62,7 +66,8 @@ export const footerNav = [
     heading: 'Take part',
     links: [
       { href: '/get-involved', label: 'Get Involved' },
-      { href: '/news', label: 'News & Stories' },
+      { href: '/stories/share', label: 'Share your story' },
+      { href: '/news', label: 'News & Updates' },
       { href: '/gallery', label: 'Gallery' },
       { href: '/contact', label: 'Contact & Visit Us' },
       { href: '/student', label: 'Student Hub' },

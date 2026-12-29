@@ -191,10 +191,10 @@ export function GalleryBrowser({ photos }: { photos: GalleryPhoto[] }) {
           role="dialog"
           aria-modal="true"
           aria-label={`Photograph ${openIndex + 1} of ${visible.length}: ${current.title}`}
-          className="fixed inset-0 z-[100] flex flex-col bg-forest-deep/95 text-cream backdrop-blur-sm"
+          className="on-dark fixed inset-0 z-[100] flex flex-col bg-forest-deep/95 text-cream backdrop-blur-sm"
         >
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cream/75">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cream/85">
               <span className="tabular-nums">
                 {openIndex + 1} / {visible.length}
               </span>

@@ -1,9 +1,15 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { LOGIN_PATH, STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
+import {
+  ADMIN_HOME_PATH,
+  ADMIN_LOGIN_PATH,
+  LOGIN_PATH,
+  STUDENT_DASHBOARD_PATH,
+  sanitizeNextPath,
+} from '@/lib/auth/paths'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
-const PROTECTED_PREFIXES = [STUDENT_DASHBOARD_PATH]
+const PROTECTED_PREFIXES = [STUDENT_DASHBOARD_PATH, ADMIN_HOME_PATH]
 const GUEST_ONLY_PATHS = ['/auth/login', '/auth/sign-up']
 
 function redirectWithSessionCookies(url: URL, response: NextResponse) {
@@ -68,16 +74,20 @@ export async function updateSession(request: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )
 
-  if (isProtected && !user) {
+  const isAdminArea = pathname === ADMIN_HOME_PATH || pathname.startsWith(`${ADMIN_HOME_PATH}/`)
+  const isAdminLogin = pathname === ADMIN_LOGIN_PATH
+
+  if (isProtected && !user && !isAdminLogin) {
     const url = request.nextUrl.clone()
-    url.pathname = LOGIN_PATH
+    url.pathname = isAdminArea ? ADMIN_LOGIN_PATH : LOGIN_PATH
     url.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`
     return redirectWithSessionCookies(url, supabaseResponse)
   }
 
-  if (user && GUEST_ONLY_PATHS.includes(pathname)) {
+  if (user && (isAdminLogin || GUEST_ONLY_PATHS.includes(pathname))) {
     const url = request.nextUrl.clone()
-    url.pathname = sanitizeNextPath(searchParams.get('next'))
+    const fallback = isAdminLogin ? ADMIN_HOME_PATH : STUDENT_DASHBOARD_PATH
+    url.pathname = sanitizeNextPath(searchParams.get('next'), fallback)
     url.search = ''
     return redirectWithSessionCookies(url, supabaseResponse)
   }

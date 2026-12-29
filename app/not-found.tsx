@@ -19,7 +19,7 @@ export default function NotFound() {
           <h1 className="mt-4 max-w-2xl font-serif text-4xl font-bold leading-[1.1] text-cream sm:text-5xl">
             This page has wandered off the shelf.
           </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-cream/75 sm:text-lg">
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-cream/80 sm:text-lg">
             The page you are looking for may have moved or no longer exists. Try the homepage, or
             get in touch with the library team.
           </p>

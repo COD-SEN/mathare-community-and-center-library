@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Clock, Heart, Menu, Phone, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { primaryNav, site } from '@/lib/site'
+
+export type HeaderNavItem = { href: string; label: string }
 import { Logo } from './logo'
 import { ThemeSwitcher } from './theme-switcher'
 
@@ -13,7 +15,15 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  navItems = [...primaryNav],
+  allowThemeSwitch = true,
+  motto = site.motto,
+}: {
+  navItems?: HeaderNavItem[]
+  allowThemeSwitch?: boolean
+  motto?: string
+} = {}) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -47,9 +57,9 @@ export function SiteHeader() {
       <div className="bg-forest-deep text-cream">
         <div className="container flex min-h-9 items-center justify-between gap-3 py-1 text-xs">
           <p className="min-w-0 truncate font-medium tracking-[0.02em] text-cream/85">
-            {site.motto}
+            {motto}
           </p>
-          <ThemeSwitcher />
+          {allowThemeSwitch && <ThemeSwitcher />}
         </div>
       </div>
 
@@ -57,15 +67,18 @@ export function SiteHeader() {
         <div className="container flex h-[68px] items-center justify-between gap-3">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex xl:gap-5">
-            {primaryNav.map((link) => {
+          <nav aria-label="Primary" className="hidden items-center gap-3 xl:flex 2xl:gap-5">
+            {navItems.map((link) => {
               const active = isActivePath(pathname, link.href)
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
-                  className={cn('nav-link', active && 'nav-link-active')}
+                  className={cn(
+                    'nav-link xl:text-[12.5px] 2xl:text-[13px]',
+                    active && 'nav-link-active',
+                  )}
                 >
                   {link.label}
                 </Link>
@@ -85,7 +98,7 @@ export function SiteHeader() {
             <button
               ref={toggleRef}
               type="button"
-              className="grid size-11 place-items-center rounded-lg border border-line bg-white text-forest transition-colors hover:border-forest-mid lg:hidden"
+              className="grid size-11 place-items-center rounded-lg border border-line bg-white text-forest transition-colors hover:border-forest-mid xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -103,11 +116,11 @@ export function SiteHeader() {
         {menuOpen && (
           <div
             id="mobile-navigation"
-            className="absolute inset-x-0 top-full max-h-[calc(100dvh-6.5rem)] overflow-y-auto border-b border-line bg-cream shadow-brand-menu lg:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-6.5rem)] overflow-y-auto border-b border-line bg-cream shadow-brand-menu xl:hidden"
           >
             <nav aria-label="Mobile" className="container py-2">
               <ul>
-                {primaryNav.map((link) => {
+                {navItems.map((link) => {
                   const active = isActivePath(pathname, link.href)
                   return (
                     <li key={link.href} className="border-b border-line/80">

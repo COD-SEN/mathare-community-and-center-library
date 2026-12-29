@@ -53,7 +53,7 @@ export function ThemeSwitcher() {
               'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold leading-3 transition-colors',
               active
                 ? 'bg-cream text-forest-deep shadow-sm'
-                : 'text-cream/70 hover:bg-cream/10 hover:text-cream',
+                : 'text-cream/85 hover:bg-cream/10 hover:text-cream',
             )}
           >
             <span

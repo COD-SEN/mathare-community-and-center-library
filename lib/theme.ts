@@ -3,8 +3,8 @@ export const THEME_STORAGE_KEY = 'mccl-theme'
 export type ThemeName = 'green' | 'red'
 
 export const THEME_COLORS: Record<ThemeName, string> = {
-  green: '#122c21',
-  red: '#350a15',
+  green: '#103f30',
+  red: '#a51f2b',
 }
 
 export function isThemeName(value: string | null | undefined): value is ThemeName {

@@ -44,7 +44,7 @@ export function Logo({ variant = 'light', className }: LogoProps) {
         <span
           className={cn(
             'mt-1 text-[10.5px] font-bold uppercase tracking-[0.14em]',
-            onLight ? 'text-forest-mid' : 'text-cream/70',
+            onLight ? 'text-forest-mid' : 'text-cream/80',
           )}
         >
           Centre Library

@@ -4,15 +4,19 @@ import { ContactForm } from '@/components/site/contact-form'
 import { LibraryMap } from '@/components/site/library-map'
 import { PageHero } from '@/components/site/page-hero'
 import { parseEnquiryTopic } from '@/lib/enquiry'
-import { pageMetadata } from '@/lib/metadata'
+import { getPublishedFaqs } from '@/lib/cms/public'
+import { managedPageMetadata } from '@/lib/metadata'
 import { site } from '@/lib/site'
 
-export const metadata = pageMetadata({
-  title: 'Contact & Visit Us',
-  description:
-    'Contact and visit Mathare Community Centre Library in Mathare, Nairobi. Phone +254 799 695 496, email hopeanddignitykenya@gmail.com, open Monday to Saturday, 7:00 AM–5:00 PM.',
-  path: '/contact',
-})
+export function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'contact',
+    title: 'Contact & Visit Us',
+    description:
+      'Contact and visit Mathare Community Centre Library in Mathare, Nairobi. Phone +254 799 695 496, email hopeanddignitykenya@gmail.com, open Monday to Saturday, 7:00 AM–5:00 PM.',
+    path: '/contact',
+  })
+}
 
 type ContactPageProps = {
   searchParams: Promise<{ topic?: string | string[] }>
@@ -22,6 +26,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const params = await searchParams
   const rawTopic = Array.isArray(params.topic) ? params.topic[0] : params.topic
   const initialTopic = parseEnquiryTopic(rawTopic)
+  const faqs = await getPublishedFaqs()
 
   return (
     <main>
@@ -142,6 +147,37 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
           </div>
         </div>
       </section>
+
+      {faqs.length > 0 && (
+        <section aria-labelledby="contact-faq-title" className="border-t border-line bg-white">
+          <div className="container py-16 sm:py-20">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Frequently asked questions</p>
+              <h2
+                id="contact-faq-title"
+                className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+              >
+                Answers before you ask.
+              </h2>
+            </div>
+            <div className="mt-9 grid gap-3">
+              {faqs.map((faq) => (
+                <details
+                  key={faq.id}
+                  className="group rounded-xl border border-line bg-cream px-5 py-4"
+                >
+                  <summary className="cursor-pointer list-none font-serif text-lg font-bold text-forest-deep">
+                    {faq.question}
+                  </summary>
+                  <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">
+                    {faq.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </main>
   )
 }

@@ -29,11 +29,11 @@ export function StoriesPreview({ stories }: { stories: Story[] }) {
               aria-hidden="true"
               className="absolute left-6 top-6 text-terracotta"
             />
-            <span className="relative mb-3 inline-flex w-fit items-center rounded-full bg-terracotta px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-forest-deep">
+            <span className="relative mb-3 inline-flex w-fit items-center rounded-full bg-terracotta px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-accent-foreground">
               Coming soon
             </span>
             <h3 className="relative font-serif text-xl font-bold text-cream">{title}</h3>
-            <p className="relative mt-1 text-sm text-cream/65">
+            <p className="relative mt-1 text-sm text-cream/80">
               Stories will be published here.
             </p>
           </div>

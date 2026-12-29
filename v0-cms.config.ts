@@ -27,7 +27,7 @@ export default defineConfig({
       }),
     }),
     stories: defineCollection({
-      label: 'News & Stories',
+      label: 'News & Updates',
       titleField: 'title',
       schema: defaultSchema.extend({
         author: z.string().max(120).optional(),

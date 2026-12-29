@@ -72,7 +72,7 @@ export default async function StoryPage({ params }: StoryPageProps) {
             </p>
           )}
           {story.author && (
-            <p className="mt-4 text-sm text-cream/65">By {story.author}</p>
+            <p className="mt-4 text-sm text-cream/80">By {story.author}</p>
           )}
         </div>
       </section>

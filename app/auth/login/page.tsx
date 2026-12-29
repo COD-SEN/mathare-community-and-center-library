@@ -7,8 +7,9 @@ import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { site } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Student login',
-  description: 'Log in to your Mathare Community Centre Library student account.',
+  title: 'Log in',
+  description:
+    'Log in to your Mathare Community Centre Library student account or administrator dashboard.',
 }
 
 export default async function LoginPage({
@@ -48,8 +49,11 @@ export default async function LoginPage({
   return (
     <AuthShell>
       <p className="eyebrow auth-eyebrow">WELCOME BACK</p>
-      <h1>Student login</h1>
-      <p className="auth-lede">Sign in to reach your dashboard, programmes, and library resources.</p>
+      <h1>Log in to the library</h1>
+      <p className="auth-lede">
+        Sign in to reach your student dashboard, programmes and library resources — or to manage
+        Our Stories in the administrator dashboard.
+      </p>
       <LoginForm next={next} />
     </AuthShell>
   )

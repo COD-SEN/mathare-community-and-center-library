@@ -3,15 +3,19 @@ import Link from 'next/link'
 import { ArrowRight, BookPlus, Handshake, HeartHandshake, Mail, Phone, Users } from 'lucide-react'
 import { CtaBand } from '@/components/site/cta-band'
 import { PageHero } from '@/components/site/page-hero'
-import { pageMetadata } from '@/lib/metadata'
+import { getInvolvedAreas } from '@/lib/cms/public'
+import { managedPageMetadata } from '@/lib/metadata'
 import { site } from '@/lib/site'
 
-export const metadata = pageMetadata({
-  title: 'Get Involved',
-  description:
-    'Support Mathare Community Centre Library: donate, volunteer, partner with us or donate books and learning resources. Every contribution makes a difference.',
-  path: '/get-involved',
-})
+export function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'get_involved',
+    title: 'Get Involved',
+    description:
+      'Support Mathare Community Centre Library: donate, volunteer, partner with us or donate books and learning resources. Every contribution makes a difference.',
+    path: '/get-involved',
+  })
+}
 
 const ways = [
   {
@@ -40,7 +44,9 @@ const ways = [
   },
 ]
 
-export default function GetInvolvedPage() {
+export default async function GetInvolvedPage() {
+  const areas = await getInvolvedAreas()
+
   return (
     <main>
       <PageHero
@@ -137,7 +143,7 @@ export default function GetInvolvedPage() {
             </p>
             <div className="mt-5 rounded-lg border border-dashed border-forest-mid/35 bg-cream p-5">
               <p className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-forest-mid">
-                <span className="rounded-full bg-terracotta px-2 py-0.5 text-forest-deep">
+                <span className="rounded-full bg-terracotta px-2 py-0.5 text-accent-foreground">
                   Placeholder
                 </span>
                 Giving details
@@ -301,6 +307,75 @@ export default function GetInvolvedPage() {
           </div>
         </div>
       </section>
+
+      {areas.length > 0 && (
+        <section aria-labelledby="involved-details-title" className="border-t border-line bg-white">
+          <div className="container py-16 sm:py-20">
+            <div className="max-w-2xl">
+              <p className="eyebrow">More ways to help</p>
+              <h2
+                id="involved-details-title"
+                className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+              >
+                Mentorship, community support and how you can help.
+              </h2>
+            </div>
+            <div className="mt-10 grid gap-6 lg:grid-cols-2">
+              {areas.map((area) => (
+                <article key={area.area} className="rounded-2xl border border-line bg-cream p-6 sm:p-7">
+                  <h3 className="font-serif text-2xl font-bold leading-snug text-forest-deep">
+                    {area.heading || area.area.charAt(0).toUpperCase() + area.area.slice(1)}
+                  </h3>
+                  {area.summary && (
+                    <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">
+                      {area.summary}
+                    </p>
+                  )}
+                  {area.details.length > 0 && (
+                    <ul className="mt-4 grid gap-2.5 text-[15px] text-ink">
+                      {area.details.map((detail) => (
+                        <li key={detail} className="flex gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="mt-[8px] size-2 shrink-0 rounded-sm bg-terracotta"
+                          />
+                          {detail}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {(area.contact_email || area.contact_phone) && (
+                    <p className="mt-5 text-sm text-ink-soft">
+                      Contact:{' '}
+                      {area.contact_email && (
+                        <a href={`mailto:${area.contact_email}`} className="font-semibold text-forest hover:underline">
+                          {area.contact_email}
+                        </a>
+                      )}
+                      {area.contact_email && area.contact_phone ? ' · ' : ''}
+                      {area.contact_phone && (
+                        <a href={`tel:${area.contact_phone.replace(/\s+/g, '')}`} className="font-semibold text-forest hover:underline">
+                          {area.contact_phone}
+                        </a>
+                      )}
+                    </p>
+                  )}
+                  {area.image_url && (
+                    <Image
+                      src={area.image_url}
+                      alt=""
+                      width={720}
+                      height={420}
+                      sizes="(min-width: 1024px) 50vw, 100vw"
+                      className="mt-5 h-56 w-full rounded-xl border border-line object-cover"
+                    />
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <CtaBand
         eyebrow="Thank you"

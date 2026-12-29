@@ -19,7 +19,7 @@ export default function OpenGraphImage() {
           width: '100%',
           height: '100%',
           padding: '76px 84px 68px',
-          background: '#122C21',
+          background: '#103F30',
           color: '#FDF8F2',
         }}
       >
@@ -46,7 +46,7 @@ export default function OpenGraphImage() {
               height: 64,
               borderRadius: 16,
               background: '#E07A5F',
-              color: '#122C21',
+              color: '#0A2C21',
               fontSize: 34,
               fontWeight: 700,
             }}

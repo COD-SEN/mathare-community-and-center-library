@@ -56,7 +56,7 @@ export default function ImpactPage() {
               key={stat.label}
               className="flex items-center gap-5 rounded-xl border border-line bg-white p-6"
             >
-              <span className="font-serif text-4xl font-bold leading-none text-terracotta">
+              <span className="font-serif text-4xl font-bold leading-none text-terracotta-dark">
                 {stat.value}
               </span>
               <span className="text-sm font-medium leading-snug text-ink-soft">
@@ -108,7 +108,7 @@ export default function ImpactPage() {
 
             <div className="index-card p-6 pt-9">
               <p className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-forest-mid">
-                <span className="rounded-full bg-terracotta px-2 py-0.5 text-forest-deep">
+                <span className="rounded-full bg-terracotta px-2 py-0.5 text-accent-foreground">
                   Placeholder
                 </span>
                 Annual report
