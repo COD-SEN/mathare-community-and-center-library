@@ -4,11 +4,19 @@ import { useActionState } from 'react'
 import { KeyRound, LoaderCircle, LogIn } from 'lucide-react'
 import { adminSignIn, type AdminLoginState } from '@/app/admin/login/actions'
 import { PasswordInput } from '@/components/ui/password-input'
+import { runClientAction } from '@/lib/action-client'
 
 const initialState: AdminLoginState = { status: 'idle' }
 
+async function signInAction(prev: AdminLoginState, formData: FormData): Promise<AdminLoginState> {
+  return runClientAction(() => adminSignIn(prev, formData), {
+    status: 'error',
+    message: 'We could not reach the server. Check your connection and try again.',
+  })
+}
+
 export function AdminLoginForm({ next }: { next?: string }) {
-  const [state, formAction, pending] = useActionState(adminSignIn, initialState)
+  const [state, formAction, pending] = useActionState(signInAction, initialState)
 
   return (
     <form action={formAction} className="grid gap-4">

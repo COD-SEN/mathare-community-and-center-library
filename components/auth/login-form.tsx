@@ -4,11 +4,19 @@ import Link from 'next/link'
 import { useActionState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { signInStudent } from '@/app/auth/actions'
-import { initialAuthFormState } from '@/lib/auth/state'
+import { initialAuthFormState, type AuthFormState } from '@/lib/auth/state'
+import { runClientAction } from '@/lib/action-client'
 import { ResendConfirmationForm } from '@/components/auth/resend-confirmation-form'
 
+async function signInAction(prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  return runClientAction(() => signInStudent(prev, formData), {
+    status: 'error',
+    message: 'We could not reach the server. Check your connection and try again.',
+  })
+}
+
 export function LoginForm({ next }: { next?: string }) {
-  const [state, formAction, pending] = useActionState(signInStudent, initialAuthFormState)
+  const [state, formAction, pending] = useActionState(signInAction, initialAuthFormState)
   const errors = state.fieldErrors ?? {}
 
   return (

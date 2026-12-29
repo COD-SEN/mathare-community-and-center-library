@@ -3,7 +3,15 @@
 import { useActionState } from 'react'
 import { LoaderCircle, Mail } from 'lucide-react'
 import { resendConfirmation } from '@/app/auth/actions'
-import { initialAuthFormState } from '@/lib/auth/state'
+import { initialAuthFormState, type AuthFormState } from '@/lib/auth/state'
+import { runClientAction } from '@/lib/action-client'
+
+async function resendAction(prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  return runClientAction(() => resendConfirmation(prev, formData), {
+    status: 'error',
+    message: 'We could not reach the server. Check your connection and try again.',
+  })
+}
 
 type ResendConfirmationFormProps = {
   defaultEmail?: string
@@ -16,7 +24,7 @@ export function ResendConfirmationForm({
   idPrefix = 'resend',
   compact = false,
 }: ResendConfirmationFormProps) {
-  const [state, formAction, pending] = useActionState(resendConfirmation, initialAuthFormState)
+  const [state, formAction, pending] = useActionState(resendAction, initialAuthFormState)
   const emailId = `${idPrefix}-email`
 
   return (

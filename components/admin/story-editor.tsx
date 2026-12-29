@@ -11,7 +11,8 @@ import {
   X,
 } from 'lucide-react'
 import { saveStory } from '@/app/admin/actions'
-import { initialStoryFormState, type EditorStory } from '@/lib/admin-types'
+import { initialStoryFormState, type EditorStory, type StoryFormState } from '@/lib/admin-types'
+import { runClientAction } from '@/lib/action-client'
 import {
   ACCEPTED_IMAGE_TYPES,
   IMAGE_ACCEPT_ATTRIBUTE,
@@ -53,6 +54,13 @@ function photoProblem(file: File): string | null {
   return null
 }
 
+async function saveStoryAction(prev: StoryFormState, formData: FormData): Promise<StoryFormState> {
+  return runClientAction(() => saveStory(prev, formData), {
+    status: 'error',
+    message: 'We could not reach the server, so the story was not saved. Please try again.',
+  })
+}
+
 export function StoryEditor({ story }: { story: EditorStory | null }) {
   const [values, setValues] = useState<EditorValues>(() => ({
     title: story?.title ?? '',
@@ -81,7 +89,7 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
   const [removeCover, setRemoveCover] = useState(false)
   const [galleryFiles, setGalleryFiles] = useState<File[]>([])
   const [localErrors, setLocalErrors] = useState<Partial<Record<LocalErrorKey, string>>>({})
-  const [state, formAction, pending] = useActionState(saveStory, initialStoryFormState)
+  const [state, formAction, pending] = useActionState(saveStoryAction, initialStoryFormState)
 
   const coverInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)

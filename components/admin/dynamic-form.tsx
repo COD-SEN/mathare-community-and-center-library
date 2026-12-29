@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import { LoaderCircle, Save } from 'lucide-react'
 import { saveEntityAction } from '@/app/admin/(dashboard)/actions/entities'
 import { saveContentAction } from '@/app/admin/(dashboard)/actions/content'
+import { runClientAction } from '@/lib/action-client'
 import {
   linesToText,
   pairsToLines,
@@ -62,8 +63,14 @@ export function DynamicForm({
   hiddenFields,
 }: DynamicFormProps) {
   const [state, formAction, pending] = useActionState(async (prev: EntityFormState, formData: FormData) => {
-    if (mode === 'content') return saveContentAction(kindKey, prev, formData)
-    return saveEntityAction(kindKey, prev, formData)
+    const run =
+      mode === 'content'
+        ? () => saveContentAction(kindKey, prev, formData)
+        : () => saveEntityAction(kindKey, prev, formData)
+    return runClientAction(run, {
+      status: 'error',
+      message: 'We could not reach the server. Check your connection and try again.',
+    })
   }, initialState)
 
   const errors = state.fieldErrors ?? {}

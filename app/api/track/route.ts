@@ -34,7 +34,13 @@ function isSameOrigin(request: Request) {
   const origin = request.headers.get('origin')
   if (!origin) return true
   try {
-    return new URL(origin).host === request.headers.get('host')
+    const originHost = new URL(origin).host
+    const host = request.headers.get('host')
+    const forwardedHost = request.headers
+      .get('x-forwarded-host')
+      ?.split(',')[0]
+      ?.trim()
+    return originHost === host || (Boolean(forwardedHost) && originHost === forwardedHost)
   } catch {
     return false
   }
