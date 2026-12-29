@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, BookOpen, Laptop, Users, CalendarDays } from 'lucide-react'
+import { createClient } from '@/lib/supabase/server'
 
 const resources = [
   {
@@ -32,7 +33,12 @@ const resources = [
   },
 ]
 
-export default function StudentPage() {
+export default async function StudentPage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
   return (
     <main className="student-page">
       <div className="student-topbar">
@@ -44,7 +50,17 @@ export default function StudentPage() {
         <p className="eyebrow">FOR EVERY LEARNER</p>
         <h1>Your next chapter <em>starts here.</em></h1>
         <p className="student-lede">A place to read, learn new skills, and find people who want to see you thrive.</p>
-        <Link href="/#programmes" className="button-red">Explore library programmes <ArrowRight size={16} /></Link>
+        <div className="student-cta-row">
+          {user ? (
+            <Link href="/student/dashboard" className="button-red">Open my dashboard <ArrowRight size={16} /></Link>
+          ) : (
+            <>
+              <Link href="/auth/login" className="button-red">Student login <ArrowRight size={16} /></Link>
+              <Link href="/auth/sign-up" className="button-outline-dark">Create student account</Link>
+            </>
+          )}
+          <Link href="/#programmes" className="student-text-link">Explore library programmes <ArrowRight size={15} /></Link>
+        </div>
       </section>
 
       <section className="student-resources" aria-labelledby="student-resources-title">
