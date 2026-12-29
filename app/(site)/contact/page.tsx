@@ -1,5 +1,6 @@
 import { Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react'
 import { ContactForm } from '@/components/site/contact-form'
+import { LibraryMap } from '@/components/site/library-map'
 import { PageHero } from '@/components/site/page-hero'
 import { parseEnquiryTopic } from '@/lib/enquiry'
 import { pageMetadata } from '@/lib/metadata'
@@ -101,19 +102,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-line bg-white">
-            <iframe
-              title="Map showing the area around Mathare Community Centre Library, Plus Code PVRG+Q93, Nairobi"
-              src={site.mapsEmbedUrl}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-              className="h-64 w-full border-0"
-            />
-            <p className="border-t border-line px-4 py-3 text-xs text-ink-soft">
-              Map data from Google. The library is near Huruma Nursing Hospital, Mathare.
-            </p>
-          </div>
+          <LibraryMap className="h-64 w-full border-0" />
         </div>
 
         <div id="contact-form" className="scroll-mt-24">

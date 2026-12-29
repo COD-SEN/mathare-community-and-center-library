@@ -31,7 +31,7 @@ export default async function GalleryPage() {
       <PageHero
         eyebrow="Gallery"
         title="Scenes from the library."
-        lede="Photographs of the library, its programmes and its people will be shared here as they become available."
+        lede="Authentic photographs of Mathare Community Centre Library — its building, its welcome sign and, as they arrive, its programmes and people."
         breadcrumbs={[{ label: 'Gallery' }]}
       />
 

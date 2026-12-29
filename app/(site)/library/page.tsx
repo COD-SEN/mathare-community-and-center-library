@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import { CtaBand } from '@/components/site/cta-band'
+import { LibraryMap } from '@/components/site/library-map'
 import { PageHero } from '@/components/site/page-hero'
 import { pageMetadata } from '@/lib/metadata'
 import { fullAddress, site } from '@/lib/site'
@@ -205,6 +206,65 @@ export default function LibraryPage() {
         </div>
       </section>
 
+      <section aria-labelledby="library-map-title" className="border-y border-line bg-white">
+        <div className="container grid gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-14">
+          <div>
+            <p className="eyebrow">Live map</p>
+            <h2
+              id="library-map-title"
+              className="mt-4 max-w-md font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+            >
+              Find the library in Mathare.
+            </h2>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft sm:text-[17px]">
+              The library is near Huruma Nursing Hospital. Explore the live map to see the
+              surroundings, then open it in Google Maps for directions from where you are.
+            </p>
+            <dl className="mt-6 grid gap-4 text-[15px]">
+              <div className="flex items-start gap-3">
+                <MapPin size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-forest-mid" />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                    Address
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-forest-deep">
+                    {fullAddress}
+                    <span className="block text-sm font-normal text-ink-soft">
+                      Plus Code {site.address.plusCode}
+                    </span>
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Clock size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-forest-mid" />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                    Opening hours
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-forest-deep">
+                    {site.hours.days}, {site.hours.time}
+                    <span className="block text-sm font-normal text-ink-soft">
+                      {site.hours.closed}: closed
+                    </span>
+                  </dd>
+                </div>
+              </div>
+            </dl>
+            <a
+              href={site.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary mt-7"
+            >
+              Get directions
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          </div>
+
+          <LibraryMap className="h-[320px] w-full border-0 sm:h-[400px]" />
+        </div>
+      </section>
+
       <section className="container py-16 sm:py-20">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-white p-7 sm:p-9">
@@ -247,12 +307,12 @@ export default function LibraryPage() {
             <div>
               <p className="eyebrow">A note on our images</p>
               <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep">
-                Illustrations until our own photos arrive.
+                Photographs where we have them, illustrations where we don&apos;t.
               </h2>
               <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">
-                The images on this website are illustrations created for the site. Authentic
-                photographs of the library, its programmes and its community will be added to the
-                gallery as they become available.
+                Photographs of the library building and its welcome sign are authentic images
+                supplied by the library. Illustrations used elsewhere are labelled as
+                illustrations until more photographs of programmes and activities are available.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">

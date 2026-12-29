@@ -1,13 +1,14 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Laptop, Trophy, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, Clock, ExternalLink, Laptop, MapPin, Trophy, Users } from 'lucide-react'
 import { HomeHero } from '@/components/home/home-hero'
 import { CtaBand } from '@/components/site/cta-band'
+import { LibraryMap } from '@/components/site/library-map'
 import { ProgrammeCard } from '@/components/site/programme-card'
 import { StoriesPreview } from '@/components/site/stories-preview'
 import { getProgrammes, getStories } from '@/lib/content'
 import { pageMetadata } from '@/lib/metadata'
-import { partners, values } from '@/lib/site'
+import { fullAddress, partners, site, values } from '@/lib/site'
 
 const valueIcons = { BookOpen, Laptop, Users, Trophy } as const
 
@@ -140,6 +141,72 @@ export default async function HomePage() {
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="home-map-title" className="border-t border-line bg-white">
+        <div className="container grid gap-10 py-16 sm:py-20 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-14">
+          <div>
+            <p className="eyebrow">Find us</p>
+            <h2
+              id="home-map-title"
+              className="mt-4 max-w-lg font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+            >
+              In Mathare, near Huruma Nursing Hospital.
+            </h2>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft sm:text-[17px]">
+              Use the live map to see exactly where the library is and get directions from your
+              location.
+            </p>
+
+            <dl className="mt-7 grid gap-5 text-[15px]">
+              <div className="flex items-start gap-3">
+                <MapPin size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest-mid" />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                    Address
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-forest-deep">
+                    {fullAddress}
+                    <span className="block text-sm font-normal text-ink-soft">
+                      Plus Code {site.address.plusCode}
+                    </span>
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Clock size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest-mid" />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                    Opening hours
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-forest-deep">
+                    {site.hours.days}, {site.hours.time}
+                    <span className="block text-sm font-normal text-ink-soft">
+                      {site.hours.closed}: closed
+                    </span>
+                  </dd>
+                </div>
+              </div>
+            </dl>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href={site.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary"
+              >
+                Get directions
+                <ExternalLink size={16} aria-hidden="true" />
+              </a>
+              <Link href="/contact" className="btn btn-outline">
+                Plan your visit
+              </Link>
+            </div>
+          </div>
+
+          <LibraryMap className="h-[320px] w-full border-0 sm:h-[400px]" />
         </div>
       </section>
 

@@ -130,24 +130,30 @@ export default function AboutPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <article className="index-card flex flex-col p-7 pt-11 sm:p-8 sm:pt-12">
             <p className="eyebrow">Founder</p>
-            <div className="mt-5 flex items-center gap-4">
-              <span
-                aria-hidden="true"
-                className="grid size-14 shrink-0 place-items-center rounded-full bg-forest font-serif text-lg font-bold text-cream"
-              >
-                JW
-              </span>
-              <div>
+            <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+              <figure className="w-44 shrink-0 overflow-hidden rounded-xl border border-line bg-cream-deep sm:w-52">
+                <div className="relative aspect-[4/5]">
+                  <Image
+                    src="/images/founder-john-wesonga.jpg"
+                    alt="John Wesonga Mang'eni, founder of Mathare Community Centre Library, standing in front of the library building"
+                    fill
+                    sizes="(min-width: 640px) 208px, 176px"
+                    className="object-cover"
+                  />
+                </div>
+              </figure>
+              <div className="min-w-0">
                 <h2 className="font-serif text-2xl font-bold leading-tight text-forest-deep">
                   {site.founder}
                 </h2>
-                <p className="mt-0.5 text-sm font-medium text-forest-mid">Founder</p>
+                <p className="mt-1 text-sm font-medium text-forest-mid">Founder</p>
+                <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">
+                  John Wesonga Mang&apos;eni founded Mathare Community Centre Library in 2018 to
+                  open the doors of learning to young people in Mathare. He is pictured outside
+                  the library building.
+                </p>
               </div>
             </div>
-            <p className="mt-5 text-[15px] leading-relaxed text-ink-soft">
-              John Wesonga Mang&apos;eni founded Mathare Community Centre Library in 2018 to open
-              the doors of learning to young people in Mathare.
-            </p>
             <div className="mt-6 rounded-lg border border-dashed border-forest-mid/35 bg-cream p-5">
               <p className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-forest-mid">
                 <span className="rounded-full bg-terracotta px-2 py-0.5 text-forest-deep">
