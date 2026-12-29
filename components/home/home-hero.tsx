@@ -32,7 +32,7 @@ export function HomeHero({ slides }: { slides: SlideshowPhoto[] }) {
               </Link>
             </div>
 
-            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-cream/75">
+            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-cream/80">
               <p className="inline-flex items-center gap-2">
                 <Clock size={15} aria-hidden="true" className="text-terracotta" />
                 {site.hours.days}, {site.hours.time}
@@ -49,7 +49,7 @@ export function HomeHero({ slides }: { slides: SlideshowPhoto[] }) {
 
             <dl className="index-card index-card-dark grid grid-cols-1 gap-x-6 gap-y-5 p-6 pt-9 backdrop-blur sm:grid-cols-2">
               <div>
-                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/55">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/80">
                   Founder
                 </dt>
                 <dd className="mt-1.5 font-serif text-[17px] font-bold leading-snug text-cream">
@@ -57,7 +57,7 @@ export function HomeHero({ slides }: { slides: SlideshowPhoto[] }) {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/55">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/80">
                   Operated by
                 </dt>
                 <dd className="mt-1.5 font-serif text-[17px] font-bold leading-snug text-cream">
@@ -65,7 +65,7 @@ export function HomeHero({ slides }: { slides: SlideshowPhoto[] }) {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/55">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/80">
                   Open
                 </dt>
                 <dd className="mt-1.5 text-sm font-medium leading-snug text-cream/90">
@@ -73,7 +73,7 @@ export function HomeHero({ slides }: { slides: SlideshowPhoto[] }) {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/55">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream/80">
                   Founded
                 </dt>
                 <dd className="mt-1.5 text-sm font-medium leading-snug text-cream/90">2018</dd>

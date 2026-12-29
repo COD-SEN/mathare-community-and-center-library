@@ -25,6 +25,10 @@
   --color-forest: var(--forest);
   --color-forest-mid: var(--forest-mid);
   --color-forest-deep: var(--forest-deep);
+  --color-brand-vivid: var(--brand-vivid);
+  --color-brand-light: var(--brand-light);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent-on-dark: var(--accent-on-dark);
   --color-terracotta: var(--terracotta);
   --color-terracotta-dark: var(--terracotta-dark);
   --color-cream: var(--cream);
@@ -34,34 +38,37 @@
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
   --color-line-dark: var(--line-dark);
-  --color-plum: var(--plum);
   --color-swatch-green: var(--swatch-green);
   --color-swatch-red: var(--swatch-red);
 }
 
 :root {
-  /* Brand palette */
-  --forest: #1b4332;
-  --forest-mid: #2d6a4f;
-  --forest-deep: #122c21;
+  /* Brand palette: fresh, natural green */
+  --forest: #145a42;
+  --forest-mid: #287a59;
+  --forest-deep: #103f30;
+  --brand-vivid: #287a59;
+  --brand-light: #65a989;
+  --brand-soft: #eaf3ee;
+  --accent-on-dark: #ec967e;
   --terracotta: #e07a5f;
   --terracotta-dark: #c96247;
   --cream: #fdf8f2;
-  --cream-deep: #f3ece1;
-  --mist: #f8f9fa;
+  --cream-deep: var(--brand-soft);
+  --mist: var(--brand-soft);
   --ink: #1f2937;
   --ink-soft: #4b5563;
-  --line: #e6dfd4;
+  --line: #d9e4dd;
   --line-dark: rgb(253 248 242 / 0.16);
-  /* Restrained plum accent, used only as a small catalogue-card detail */
-  --plum: #6d4b78;
+
   /* Fixed indicators for the theme selector, identical in both palettes */
-  --swatch-green: #2d6a4f;
-  --swatch-red: #8c2a3c;
+  --swatch-green: #145a42;
+  --swatch-red: #c62828;
+
   /* Channel values for translucent tints and shadows */
-  --brand-rgb: 27 67 50;
-  --brand-mid-rgb: 45 106 79;
-  --deep-rgb: 18 44 33;
+  --brand-rgb: 20 90 66;
+  --brand-mid-rgb: 40 122 89;
+  --deep-rgb: 16 63 48;
 
   /* Component tokens (shadcn compatible) */
   --background: var(--cream);
@@ -72,10 +79,10 @@
   --primary-foreground: #ffffff;
   --secondary: var(--forest-mid);
   --secondary-foreground: #ffffff;
-  --muted: #f1eae0;
+  --muted: var(--brand-soft);
   --muted-foreground: var(--ink-soft);
   --accent: var(--terracotta);
-  --accent-foreground: var(--forest-deep);
+  --accent-foreground: #0a2c21;
   --destructive: #a3462f;
   --destructive-foreground: #ffffff;
   --border: var(--line);
@@ -92,25 +99,30 @@
   color-scheme: light;
 }
 
-/* Alternative colour identity: burgundy, crimson, cream and a restrained brass accent */
+/* Alternative colour identity: vibrant red, cream and a retained brass accent */
 html[data-theme='red'] {
-  --forest: #5f1524;
-  --forest-mid: #8c2a3c;
-  --forest-deep: #350a15;
+  --forest: #c62828;
+  --forest-mid: #cc3436;
+  --forest-deep: #a51f2b;
+  --brand-vivid: #d94f55;
+  --brand-light: #e57373;
+  --brand-soft: #fceeee;
+  --accent-on-dark: #ebc573;
   --terracotta: #c9973f;
   --terracotta-dark: #aa7a2a;
+  --accent-foreground: #2b1d1c;
   --cream: #fdf8f2;
-  --cream-deep: #f6ebe6;
-  --mist: #faf7f6;
-  --ink: #261a1c;
-  --ink-soft: #5b4a4f;
-  --line: #ead9d4;
+  --cream-deep: var(--brand-soft);
+  --mist: var(--brand-soft);
+  --ink: #2a1f1f;
+  --ink-soft: #5b4a47;
+  --line: #eedad7;
 
-  --brand-rgb: 95 21 36;
-  --brand-mid-rgb: 140 42 60;
-  --deep-rgb: 53 10 21;
+  --brand-rgb: 198 40 40;
+  --brand-mid-rgb: 204 52 54;
+  --deep-rgb: 165 31 43;
 
-  --muted: #f4e7e3;
+  --muted: var(--brand-soft);
   --destructive: #a8402a;
 }
 
@@ -175,7 +187,11 @@ html[data-theme='red'] {
 
   ::selection {
     background: var(--terracotta);
-    color: var(--forest-deep);
+    color: var(--accent-foreground);
+  }
+
+  .on-dark {
+    --terracotta: var(--accent-on-dark);
   }
 
   a:focus-visible,
@@ -230,7 +246,7 @@ html[data-theme='red'] {
     border: 0;
     border-radius: 50%;
     background: var(--forest);
-    color: #fff;
+    color: var(--primary-foreground);
     box-shadow: 0 7px 20px rgb(var(--deep-rgb) / 0.3);
     cursor: pointer;
     opacity: 0;
@@ -254,8 +270,8 @@ html[data-theme='red'] {
 
   @media (hover: hover) and (pointer: fine) {
     .back-to-top:hover {
-      background: var(--forest-mid);
-      box-shadow: 0 9px 24px rgb(var(--brand-mid-rgb) / 0.42);
+      background: var(--forest-deep);
+      box-shadow: 0 9px 24px rgb(var(--deep-rgb) / 0.42);
       transform: translateY(-1px) scale(1.06);
     }
   }
@@ -285,11 +301,11 @@ html[data-theme='red'] {
   }
 
   .back-to-top-ring-track {
-    stroke: rgb(var(--brand-mid-rgb) / 0.42);
+    stroke: rgb(253 248 242 / 0.3);
   }
 
   .back-to-top-ring-progress {
-    stroke: var(--forest-mid);
+    stroke: var(--accent-on-dark);
     stroke-linecap: round;
     transition: stroke-dashoffset 0.16s linear, stroke 0.24s ease;
   }
@@ -388,7 +404,11 @@ html[data-theme='red'] {
   }
 
   .eyebrow-on-dark {
-    color: var(--terracotta);
+    color: var(--accent-on-dark);
+  }
+
+  .on-dark.bg-forest .eyebrow-on-dark {
+    color: var(--cream);
   }
 
   .btn {
@@ -429,7 +449,7 @@ html[data-theme='red'] {
 
   .btn-primary {
     background: var(--terracotta);
-    color: var(--forest-deep);
+    color: var(--accent-foreground);
   }
 
   .btn-primary:hover {
@@ -455,11 +475,11 @@ html[data-theme='red'] {
 
   .btn-cream:hover {
     background: var(--terracotta);
-    color: var(--forest-deep);
+    color: var(--accent-foreground);
   }
 
   .btn-outline-cream {
-    border-color: rgb(253 248 242 / 0.5);
+    border-color: rgb(253 248 242 / 0.6);
     background: transparent;
     color: var(--cream);
   }
@@ -543,7 +563,7 @@ html[data-theme='red'] {
     left: 1.4rem;
     height: 2px;
     border-radius: 2px;
-    background: linear-gradient(90deg, var(--forest) 0 calc(100% - 1.6rem), var(--plum) calc(100% - 1.6rem));
+    background: linear-gradient(90deg, var(--forest) 0 calc(100% - 1.6rem), var(--brand-light) calc(100% - 1.6rem));
     opacity: 0.85;
   }
 
@@ -592,7 +612,7 @@ html[data-theme='red'] {
   }
 
   .filter-chip:hover {
-    border-color: var(--forest-mid);
+    border-color: var(--brand-vivid);
     color: var(--forest);
   }
 
@@ -622,8 +642,8 @@ html[data-theme='red'] {
   }
 
   .filter-chip-active .filter-count {
-    background: rgb(253 248 242 / 0.2);
-    color: var(--cream);
+    background: var(--accent-on-dark);
+    color: var(--accent-foreground);
   }
 
   .placeholder-frame {
@@ -636,6 +656,7 @@ html[data-theme='red'] {
     border: 1px solid var(--line);
     background: var(--forest-deep);
     color: var(--cream);
+    --terracotta: var(--accent-on-dark);
   }
 
   .placeholder-frame::before {
@@ -968,13 +989,14 @@ html[data-theme='red'] {
     justify-content: space-between;
     gap: 35px;
     padding: 48px max(24px, calc((100% - 1160px) / 2));
-    background: var(--primary);
+    background: var(--forest-deep);
     color: var(--white);
+    --terracotta: var(--accent-on-dark);
   }
 
   .student-visit .eyebrow {
     margin-bottom: 14px;
-    color: var(--terracotta);
+    color: var(--accent-on-dark);
   }
 
   .student-visit h2 {
@@ -986,7 +1008,7 @@ html[data-theme='red'] {
   }
 
   .student-visit-copy p {
-    color: rgb(255 255 255 / 82%);
+    color: rgb(255 255 255 / 88%);
     font-size: 13px;
   }
 
@@ -1026,7 +1048,7 @@ html[data-theme='red'] {
 
   .button-red {
     background: var(--terracotta);
-    color: var(--forest-deep);
+    color: var(--accent-foreground);
   }
 
   .button-red:hover {

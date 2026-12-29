@@ -194,7 +194,7 @@ export default function AboutPage() {
             </div>
             <div className="mt-6 rounded-lg border border-dashed border-forest-mid/35 bg-cream p-5">
               <p className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-forest-mid">
-                <span className="rounded-full bg-terracotta px-2 py-0.5 text-forest-deep">
+                <span className="rounded-full bg-terracotta px-2 py-0.5 text-accent-foreground">
                   Placeholder
                 </span>
                 Founder&apos;s message

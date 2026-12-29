@@ -16,7 +16,7 @@ export function SiteFooter() {
           <p className="mt-6 max-w-sm font-serif text-xl font-bold italic leading-snug text-terracotta">
             {site.motto}
           </p>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/70">
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/80">
             A community library in Mathare, Nairobi, operated by {site.operator}. Founded in{' '}
             {site.foundedYear}.
           </p>
@@ -27,7 +27,7 @@ export function SiteFooter() {
               <span>
                 {fullAddress}
                 <br />
-                <span className="text-cream/60">Plus Code {site.address.plusCode}</span>
+                <span className="text-cream/80">Plus Code {site.address.plusCode}</span>
               </span>
             </span>
             <a
@@ -49,7 +49,7 @@ export function SiteFooter() {
               <span>
                 {site.hours.days}, {site.hours.time}
                 <br />
-                <span className="text-cream/60">{site.hours.closed}: closed</span>
+                <span className="text-cream/80">{site.hours.closed}: closed</span>
               </span>
             </span>
           </address>
@@ -58,7 +58,7 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-3">
           {footerNav.map((group) => (
             <nav key={group.heading} aria-label={group.heading}>
-              <h2 className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-cream/55">
+              <h2 className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-cream/80">
                 {group.heading}
               </h2>
               <ul className="mt-4 flex flex-col gap-2.5 text-sm">
@@ -79,7 +79,7 @@ export function SiteFooter() {
       </div>
 
       <div className="relative border-t border-line-dark">
-        <div className="container flex flex-col gap-3 py-5 text-xs text-cream/60 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container flex flex-col gap-3 py-5 text-xs text-cream/80 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {site.name}. Operated by {site.operator}.
           </p>

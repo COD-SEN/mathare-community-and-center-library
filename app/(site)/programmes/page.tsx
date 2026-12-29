@@ -58,7 +58,7 @@ export default async function ProgrammesPage() {
             <h3 className="relative font-serif text-2xl font-bold text-cream">
               Programme details are on their way
             </h3>
-            <p className="relative mt-2 max-w-md text-sm text-cream/70">
+            <p className="relative mt-2 max-w-md text-sm text-cream/80">
               The library team is preparing details for this page. Please get in touch to ask
               what is running.
             </p>

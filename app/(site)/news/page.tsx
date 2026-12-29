@@ -47,13 +47,13 @@ export default async function NewsPage() {
                 aria-hidden="true"
                 className="absolute left-8 top-8 text-terracotta"
               />
-              <span className="relative mb-4 inline-flex w-fit items-center rounded-full bg-terracotta px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-forest-deep">
+              <span className="relative mb-4 inline-flex w-fit items-center rounded-full bg-terracotta px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-accent-foreground">
                 Coming soon
               </span>
               <h2 className="relative font-serif text-3xl font-bold leading-tight text-cream sm:text-4xl">
                 The first chapter is on its way.
               </h2>
-              <p className="relative mt-3 max-w-md text-[15px] leading-relaxed text-cream/70">
+              <p className="relative mt-3 max-w-md text-[15px] leading-relaxed text-cream/80">
                 News, updates and stories from the library will be published here as they happen.
                 Check back soon, or get in touch to share a story idea.
               </p>

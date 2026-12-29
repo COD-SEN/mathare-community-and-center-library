@@ -25,7 +25,7 @@ export function CtaBand({
           <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-cream sm:text-4xl">
             {title}
           </h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-cream/75 sm:text-base">{body}</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-cream/80 sm:text-base">{body}</p>
         </div>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0 lg:flex-col xl:flex-row">
           <Link href={primary.href} className="btn btn-primary">

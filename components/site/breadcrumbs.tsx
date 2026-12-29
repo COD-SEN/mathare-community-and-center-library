@@ -25,7 +25,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
     <>
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-cream/65">
+        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-cream/80">
           {trail.map((item, index) => {
             const isLast = index === trail.length - 1
             return (

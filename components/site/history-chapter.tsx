@@ -40,7 +40,7 @@ export function HistoryChapter({
           <p
             className={cn(
               'mt-3 text-[11px] font-bold uppercase tracking-[0.18em]',
-              dark ? 'text-cream/70' : 'text-forest-mid',
+              dark ? 'text-cream/80' : 'text-forest-mid',
             )}
           >
             Chapter {Number(number)} · {period}
@@ -105,7 +105,7 @@ export function HistoryQuote({
       <figcaption
         className={cn(
           'mt-3 text-[11px] font-bold uppercase tracking-[0.16em]',
-          dark ? 'text-cream/60' : 'text-ink-soft',
+          dark ? 'text-cream/80' : 'text-ink-soft',
         )}
       >
         {attribution}

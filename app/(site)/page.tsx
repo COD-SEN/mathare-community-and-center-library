@@ -257,11 +257,14 @@ export default async function HomePage() {
             >
               Measured in learners and visits.
             </h2>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-cream/75">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-cream/90">
               Behind every figure is a pupil, a student or a neighbour who found a place to read,
               learn and belong. These are the numbers the library can verify today.
             </p>
-            <Link href="/impact" className="link-arrow mt-6 text-cream hover:text-terracotta">
+            <Link
+              href="/impact"
+              className="link-arrow mt-6 text-cream hover:underline hover:decoration-terracotta hover:underline-offset-4"
+            >
               See our impact
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
@@ -276,7 +279,7 @@ export default async function HomePage() {
                 <p className="font-serif text-5xl font-bold leading-none text-terracotta">
                   {stat.value}
                 </p>
-                <p className="mt-3 text-sm leading-snug text-cream/80">{stat.label}</p>
+                <p className="mt-3 text-sm leading-snug text-cream/90">{stat.label}</p>
               </div>
             ))}
           </div>
