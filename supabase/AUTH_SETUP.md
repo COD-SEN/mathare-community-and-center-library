@@ -19,7 +19,9 @@ the v0 preview redirect proxy). It accepts both:
 `lib/auth/site-url.ts` builds `emailRedirectTo` from `NEXT_PUBLIC_SITE_URL`
 (production) or `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL` (v0 previews), so
 confirmation emails never point at `localhost` outside local development.
-Redeploy production after changing the variable.
+If `NEXT_PUBLIC_SITE_URL` is not set in production, the app falls back to
+`https://$VERCEL_PROJECT_PRODUCTION_URL`. Redeploy production after changing
+the variable.
 
 ## 2. Supabase dashboard → Authentication → URL Configuration
 
@@ -88,3 +90,27 @@ no schema change was applied:
 schema for fresh environments. It only creates objects that are missing, so
 running it against this project is a no-op that leaves the existing enum,
 policies, grants and trigger untouched.
+
+## 6. Troubleshooting: confirmation link still points at localhost
+
+Supabase silently replaces any `emailRedirectTo` that is not on the Redirect
+URLs allow-list with the **Site URL**. If the Site URL is still
+`http://localhost:3000`, the email link becomes
+`http://localhost:3000/?error=access_denied...` and shows `ERR_CONNECTION_REFUSED`
+in a browser on any other machine — even when the app code is correct.
+
+Check in this order:
+
+1. Authentication → URL Configuration → **Site URL** is
+   `https://mathari-community-center-library.vercel.app` (not localhost).
+2. **Redirect URLs** includes
+   `https://mathari-community-center-library.vercel.app/auth/confirm`
+   and `.../auth/callback` exactly (no trailing slash).
+3. The production deployment actually contains the callback routes:
+   `GET https://mathari-community-center-library.vercel.app/auth/confirm`
+   must return a redirect to `/auth/error?code=missing`, **not** 404. If it
+   returns 404, publish/redeploy the current branch.
+4. Only then register a fresh test student and open the new confirmation email.
+
+`GET <project>/auth/v1/settings` (with the anon key) shows whether confirm
+email is on: `"mailer_autoconfirm": false` means confirmation is required.
