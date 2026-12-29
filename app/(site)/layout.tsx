@@ -1,3 +1,4 @@
+import { BackToTop } from '@/components/site/back-to-top'
 import { SiteFooter } from '@/components/site/site-footer'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteJsonLd } from '@/components/site/site-jsonld'
@@ -13,6 +14,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         {children}
       </div>
       <SiteFooter />
+      <BackToTop />
       <SiteJsonLd />
     </>
   )
