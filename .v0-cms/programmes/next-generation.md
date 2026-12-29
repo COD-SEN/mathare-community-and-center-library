@@ -1,7 +1,8 @@
 ---
 title: The Next Generation
 subtitle: Leadership & mentorship
-image: /images/library-team.png
+description: Mentorship and leadership development for young people ready to take their next step.
+image: /images/library-team.webp
 icon: Mic2
 status: published
 ---

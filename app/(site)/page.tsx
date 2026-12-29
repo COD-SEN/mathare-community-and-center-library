@@ -1,0 +1,243 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import { ArrowRight, BookOpen, Laptop, Trophy, Users } from 'lucide-react'
+import { HomeHero } from '@/components/home/home-hero'
+import { CtaBand } from '@/components/site/cta-band'
+import { ProgrammeCard } from '@/components/site/programme-card'
+import { StoriesPreview } from '@/components/site/stories-preview'
+import { getProgrammes, getStories } from '@/lib/content'
+import { pageMetadata } from '@/lib/metadata'
+import { partners, values } from '@/lib/site'
+
+const valueIcons = { BookOpen, Laptop, Users, Trophy } as const
+
+export const metadata = pageMetadata({
+  title: 'Mathare Community Centre Library | Mathare, Nairobi',
+  description:
+    'A community library in Mathare, Nairobi, operated by Hope and Dignity Kenya. Reading, digital skills, chess and mentorship for 200+ pupils and students since 2018.',
+  path: '/',
+  absoluteTitle: true,
+})
+
+const libraryOffers = [
+  'A welcoming reading space and book collection',
+  'Literacy support through Read to Rise',
+  'Digital skills sessions through Tech for Tomorrow',
+  'Chess and strategic thinking through Mind Masters',
+  'Leadership and mentorship through The Next Generation',
+]
+
+export default async function HomePage() {
+  const [programmes, stories] = await Promise.all([getProgrammes(), getStories()])
+
+  return (
+    <main>
+      <HomeHero />
+
+      <section className="container grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
+        <div>
+          <p className="eyebrow">Who we are</p>
+          <h2 className="mt-4 max-w-xl font-serif text-3xl font-bold leading-[1.15] text-forest-deep sm:text-4xl lg:text-[2.6rem]">
+            A community space where potential finds a path.
+          </h2>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-[17px]">
+            Mathare Community Centre Library brings people together through reading, learning,
+            technology, creativity and mentorship. We believe every learner deserves access to
+            knowledge and the encouragement to imagine a brighter future.
+          </p>
+          <Link href="/about" className="link-arrow mt-7">
+            Read our story
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {values.map((value) => {
+            const Icon = valueIcons[value.icon]
+            return (
+              <div key={value.title} className="rounded-xl border border-line bg-white p-5">
+                <span className="grid size-10 place-items-center rounded-lg bg-forest text-cream">
+                  <Icon size={19} aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 font-serif text-lg font-bold text-forest-deep">
+                  {value.title}
+                </h3>
+                <p className="mt-1 text-sm text-ink-soft">{value.text}</p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="border-y border-line bg-white">
+        <div className="container py-16 sm:py-20">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Programmes</p>
+              <h2 className="mt-4 max-w-xl font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+                Four ways to learn and grow at the library.
+              </h2>
+            </div>
+            <Link href="/programmes" className="link-arrow shrink-0">
+              All programmes
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {programmes.map((programme) => (
+              <ProgrammeCard key={programme.slug} programme={programme} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="container grid gap-12 py-16 sm:py-20 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-16">
+        <figure className="order-2 overflow-hidden rounded-2xl border border-line bg-white lg:order-1">
+          <div className="relative aspect-[4/3]">
+            <Image
+              src="/images/library-reading.webp"
+              alt="Illustration of a young reader absorbed in a picture book at a wooden library table"
+              fill
+              sizes="(min-width: 1024px) 540px, 100vw"
+              className="object-cover"
+            />
+            <span className="photo-tag absolute right-4 top-4">Illustration</span>
+          </div>
+          <figcaption className="border-t border-line px-4 py-2.5 text-[11px] text-ink-soft">
+            Illustrative image — not a photograph of the library.
+          </figcaption>
+        </figure>
+
+        <div className="order-1 lg:order-2">
+          <p className="eyebrow">Our Library</p>
+          <h2 className="mt-4 max-w-xl font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+            A reading room at the heart of Mathare.
+          </h2>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-[17px]">
+            Open six days a week, the library offers a welcoming space for pupils, students and
+            neighbours to read, learn and grow together.
+          </p>
+
+          <ul className="mt-6 grid gap-2.5">
+            {libraryOffers.map((offer) => (
+              <li key={offer} className="flex items-start gap-3 text-[15px] text-ink">
+                <span
+                  aria-hidden="true"
+                  className="mt-[7px] size-2 shrink-0 rounded-sm bg-terracotta"
+                />
+                {offer}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/library" className="btn btn-outline">
+              Explore our library
+            </Link>
+            <Link href="/contact" className="link-arrow self-center">
+              Plan your visit
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="home-impact-title"
+        className="on-dark relative isolate overflow-hidden bg-forest text-cream"
+      >
+        <div className="shelf-lines pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+        <div className="container grid gap-10 py-16 sm:py-20 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
+          <div>
+            <p className="eyebrow eyebrow-on-dark">Our impact</p>
+            <h2
+              id="home-impact-title"
+              className="mt-4 font-serif text-3xl font-bold leading-tight text-cream sm:text-4xl"
+            >
+              Measured in learners and visits.
+            </h2>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-cream/75">
+              Behind every figure is a pupil, a student or a neighbour who found a place to read,
+              learn and belong. These are the numbers the library can verify today.
+            </p>
+            <Link href="/impact" className="link-arrow mt-6 text-cream hover:text-terracotta">
+              See our impact
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              { value: '200+', label: 'Pupils and students served' },
+              { value: '790+', label: 'Library visits every month' },
+            ].map((stat) => (
+              <div key={stat.label} className="index-card index-card-dark p-6 pt-9">
+                <p className="font-serif text-5xl font-bold leading-none text-terracotta">
+                  {stat.value}
+                </p>
+                <p className="mt-3 text-sm leading-snug text-cream/80">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="container py-16 sm:py-20">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Our partners</p>
+            <h2 className="mt-4 max-w-lg font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+              Organisations that stand with the library.
+            </h2>
+          </div>
+          <Link href="/partners" className="link-arrow shrink-0">
+            Meet our partners
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+
+        <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {partners.map((partner) => (
+            <li
+              key={partner.name}
+              className="flex items-center gap-3.5 rounded-xl border border-line bg-white p-4"
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-11 shrink-0 place-items-center rounded-lg bg-cream-deep font-serif text-sm font-bold text-forest"
+              >
+                {partner.monogram}
+              </span>
+              <span className="text-sm font-semibold leading-snug text-forest-deep">
+                {partner.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="border-t border-line bg-mist">
+        <div className="container py-16 sm:py-20">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">News &amp; Stories</p>
+              <h2 className="mt-4 max-w-lg font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
+                Stories from the shelves.
+              </h2>
+            </div>
+            <Link href="/news" className="link-arrow shrink-0">
+              News &amp; stories
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="mt-9">
+            <StoriesPreview stories={stories.slice(0, 3)} />
+          </div>
+        </div>
+      </section>
+
+      <CtaBand />
+    </main>
+  )
+}

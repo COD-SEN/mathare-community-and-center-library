@@ -5,7 +5,7 @@ import { AuthShell } from '@/components/auth/auth-shell'
 import { ResendConfirmationForm } from '@/components/auth/resend-confirmation-form'
 
 export const metadata: Metadata = {
-  title: 'Check your email | Mathare Community Centre Library',
+  title: 'Check your email',
   description: 'Confirm your email address to activate your student account.',
 }
 

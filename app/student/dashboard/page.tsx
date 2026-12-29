@@ -11,11 +11,12 @@ import {
   Users,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { signOut } from '@/app/auth/actions'
 import { LOGIN_PATH, STUDENT_DASHBOARD_PATH } from '@/lib/auth/paths'
 
 export const metadata: Metadata = {
-  title: 'Student dashboard | Mathare Community Centre Library',
+  title: 'Student dashboard',
   description: 'Your Mathare Community Centre Library student dashboard.',
 }
 
@@ -24,25 +25,25 @@ const quickLinks = [
     icon: BookOpen,
     title: 'Find a good read',
     description: 'Explore books and reading support at the library.',
-    href: '/#programmes',
+    href: '/programmes',
   },
   {
     icon: Laptop,
     title: 'Build digital skills',
     description: 'Practical technology skills for school and work.',
-    href: '/#programmes',
+    href: '/programmes',
   },
   {
     icon: CalendarDays,
     title: 'Join an activity',
     description: 'Learning, chess, and community activities.',
-    href: '/#programmes',
+    href: '/programmes',
   },
   {
     icon: Users,
     title: 'Meet a mentor',
     description: 'Connect with people who can encourage your next step.',
-    href: '/#get-involved',
+    href: '/contact',
   },
 ]
 
@@ -58,6 +59,10 @@ function formatDate(value: string) {
 }
 
 export default async function StudentDashboardPage() {
+  if (!isSupabaseConfigured()) {
+    redirect('/student')
+  }
+
   const supabase = await createClient()
   const {
     data: { user },

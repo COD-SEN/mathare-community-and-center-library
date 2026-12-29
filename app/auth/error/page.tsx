@@ -10,7 +10,7 @@ import {
 } from '@/lib/auth/paths'
 
 export const metadata: Metadata = {
-  title: 'Confirmation problem | Mathare Community Centre Library',
+  title: 'Confirmation problem',
   description: 'Something went wrong while confirming your student email address.',
 }
 

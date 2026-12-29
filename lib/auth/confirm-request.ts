@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 import {
   STUDENT_DASHBOARD_PATH,
   classifyAuthErrorCode,
@@ -50,6 +51,10 @@ function kindFromError(error: unknown) {
  *  - `?error=...&error_code=...` → Supabase rejected the link
  */
 export async function handleConfirmationRequest(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return redirectTo(request, '/student')
+  }
+
   const { searchParams } = request.nextUrl
   const tokenHash = searchParams.get('token_hash')
   const type = searchParams.get('type')

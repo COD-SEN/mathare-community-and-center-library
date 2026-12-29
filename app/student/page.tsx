@@ -1,65 +1,93 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, BookOpen, Laptop, Users, CalendarDays } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
+import { site } from '@/lib/site'
 
 const resources = [
   {
     icon: BookOpen,
     title: 'Find a good read',
     description: 'Explore books and reading support at the library.',
-    href: '/#programmes',
+    href: '/programmes',
     label: 'Explore programmes',
   },
   {
     icon: Laptop,
     title: 'Build digital skills',
     description: 'Learn the practical technology skills you need for school and work.',
-    href: '/#programmes',
+    href: '/programmes',
     label: 'See learning programmes',
   },
   {
     icon: CalendarDays,
     title: 'Join an activity',
     description: 'Take part in learning, chess, and community activities.',
-    href: '/#programmes',
+    href: '/programmes',
     label: 'View activities',
   },
   {
     icon: Users,
     title: 'Meet a mentor',
     description: 'Connect with people who can encourage your next step.',
-    href: '/#get-involved',
+    href: '/contact',
     label: 'Connect with the team',
   },
 ]
 
 export default async function StudentPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const configured = isSupabaseConfigured()
+  const user = configured
+    ? (await (await createClient()).auth.getUser()).data.user
+    : null
 
   return (
     <main className="student-page">
       <div className="student-topbar">
-        <Link href="/" className="student-back"><ArrowLeft size={17} /> Back to the library</Link>
+        <Link href="/" className="student-back">
+          <ArrowLeft size={17} /> Back to the library
+        </Link>
         <span className="student-brand">MATHARE COMMUNITY CENTRE LIBRARY</span>
       </div>
 
       <section className="student-intro">
         <p className="eyebrow">FOR EVERY LEARNER</p>
-        <h1>Your next chapter <em>starts here.</em></h1>
-        <p className="student-lede">A place to read, learn new skills, and find people who want to see you thrive.</p>
+        <h1>
+          Your next chapter <em>starts here.</em>
+        </h1>
+        <p className="student-lede">
+          A place to read, learn new skills, and find people who want to see you thrive.
+        </p>
         <div className="student-cta-row">
-          {user ? (
-            <Link href="/student/dashboard" className="button-red">Open my dashboard <ArrowRight size={16} /></Link>
+          {!configured ? (
+            <p className="auth-alert mb-0 max-w-xl">
+              Online student accounts are being set up. To register or get help, call{' '}
+              <a href={site.phoneHref} className="font-bold text-primary">
+                {site.phone}
+              </a>{' '}
+              or visit{' '}
+              <Link href="/contact" className="font-bold text-primary underline">
+                our contact page
+              </Link>
+              .
+            </p>
+          ) : user ? (
+            <Link href="/student/dashboard" className="button-red">
+              Open my dashboard <ArrowRight size={16} />
+            </Link>
           ) : (
             <>
-              <Link href="/auth/login" className="button-red">Student login <ArrowRight size={16} /></Link>
-              <Link href="/auth/sign-up" className="button-outline-dark">Create student account</Link>
+              <Link href="/auth/login" className="button-red">
+                Student login <ArrowRight size={16} />
+              </Link>
+              <Link href="/auth/sign-up" className="button-outline-dark">
+                Create student account
+              </Link>
             </>
           )}
-          <Link href="/#programmes" className="student-text-link">Explore library programmes <ArrowRight size={15} /></Link>
+          <Link href="/programmes" className="student-text-link">
+            Explore library programmes <ArrowRight size={15} />
+          </Link>
         </div>
       </section>
 
@@ -74,10 +102,15 @@ export default async function StudentPage() {
         <div className="resource-grid">
           {resources.map(({ icon: Icon, title, description, href, label }) => (
             <article className="resource-card" key={title}>
-              <span className="resource-icon"><Icon size={22} /></span>
+              <span className="resource-icon">
+                <Icon size={22} />
+              </span>
               <h3>{title}</h3>
               <p>{description}</p>
-              <Link href={href}>{label}<ArrowRight size={15} /></Link>
+              <Link href={href}>
+                {label}
+                <ArrowRight size={15} />
+              </Link>
             </article>
           ))}
         </div>
@@ -89,8 +122,13 @@ export default async function StudentPage() {
           <h2>There&apos;s a place for you at the library.</h2>
         </div>
         <div className="student-visit-copy">
-          <p>Find us in Mathare, Nairobi. Our team can help you discover the right programme and how to get involved.</p>
-          <Link href="/#contact" className="button-light">Visit the main site <ArrowRight size={15} /></Link>
+          <p>
+            Find us in Mathare, Nairobi. Our team can help you discover the right programme and
+            how to get involved.
+          </p>
+          <Link href="/contact" className="button-light">
+            Visit the main site <ArrowRight size={15} />
+          </Link>
         </div>
       </section>
 
