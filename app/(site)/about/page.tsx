@@ -17,14 +17,6 @@ export const metadata = pageMetadata({
 
 const valueIcons = { BookOpen, Laptop, Users, Trophy } as const
 
-const glance = [
-  { label: 'Founded', value: '2018' },
-  { label: 'Founder', value: "John Wesonga Mang'eni" },
-  { label: 'Operated by', value: 'Hope and Dignity Kenya' },
-  { label: 'Location', value: 'Mathare, Nairobi, Kenya' },
-  { label: 'Open', value: 'Mon–Sat · 7:00 AM–5:00 PM' },
-]
-
 const storyPhoto = {
   src: '/images/library/pupils-in-classroom.jpg',
   ...photoDimensions('/images/library/pupils-in-classroom.jpg'),
@@ -120,22 +112,6 @@ export default function AboutPage() {
               {storyPhoto.caption}
             </figcaption>
           </figure>
-
-          <div className="index-card p-6 pt-9">
-            <h2 className="font-sans text-[11px] font-bold uppercase tracking-[0.18em] text-forest-mid">
-              At a glance
-            </h2>
-            <dl className="mt-4 divide-y divide-line">
-              {glance.map((item) => (
-                <div key={item.label} className="flex flex-wrap gap-x-4 gap-y-0.5 py-3 first:pt-0 last:pb-0">
-                  <dt className="w-28 shrink-0 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
-                    {item.label}
-                  </dt>
-                  <dd className="flex-1 text-[15px] font-medium text-forest-deep">{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
         </div>
       </section>
 
@@ -178,6 +154,10 @@ export default function AboutPage() {
               library&apos;s own collection record how the building took shape, and the signs that
               greet readers today.
             </p>
+            <Link href="/history" className="link-arrow mt-6">
+              Read the full history
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
           <div className="mt-10">
             <PhotoGrid photos={historyPhotos} columns={3} />

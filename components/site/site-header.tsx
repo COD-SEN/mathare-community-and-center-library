@@ -57,7 +57,7 @@ export function SiteHeader() {
         <div className="container flex h-[68px] items-center justify-between gap-3">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex xl:gap-5">
+          <nav aria-label="Primary" className="hidden items-center gap-2.5 lg:flex xl:gap-5">
             {primaryNav.map((link) => {
               const active = isActivePath(pathname, link.href)
               return (
@@ -65,7 +65,10 @@ export function SiteHeader() {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
-                  className={cn('nav-link', active && 'nav-link-active')}
+                  className={cn(
+                    'nav-link lg:text-[12px] xl:text-[13px]',
+                    active && 'nav-link-active',
+                  )}
                 >
                   {link.label}
                 </Link>

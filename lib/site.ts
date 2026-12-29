@@ -37,6 +37,7 @@ export const site = {
 
 export const primaryNav = [
   { href: '/about', label: 'About' },
+  { href: '/history', label: 'Our History' },
   { href: '/library', label: 'Our Library' },
   { href: '/programmes', label: 'Programmes' },
   { href: '/impact', label: 'Impact' },
@@ -52,6 +53,7 @@ export const footerNav = [
     heading: 'Explore',
     links: [
       { href: '/about', label: 'About Us' },
+      { href: '/history', label: 'Our History' },
       { href: '/library', label: 'Our Library' },
       { href: '/programmes', label: 'Programmes' },
       { href: '/impact', label: 'Our Impact' },

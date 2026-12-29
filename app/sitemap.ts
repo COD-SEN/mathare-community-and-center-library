@@ -5,6 +5,7 @@ import { getStories } from '@/lib/content'
 const staticRoutes: { path: string; priority: number; changeFrequency: 'weekly' | 'monthly' | 'yearly' }[] = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },
   { path: '/about', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/history', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/library', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/programmes', priority: 0.9, changeFrequency: 'monthly' },
   { path: '/impact', priority: 0.7, changeFrequency: 'monthly' },
