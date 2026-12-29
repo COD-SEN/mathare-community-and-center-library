@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { ShieldCheck } from 'lucide-react'
-import { CreateAccountForm } from '@/components/admin/create-account-form'
 import { Badge, Card, EmptyState, Flash, PageHeader, formatDateTime } from '@/components/admin/ui'
 import { updateAdminAccountAction } from '@/app/admin/(dashboard)/actions/administration'
 import { readParams } from '@/lib/admin/page-utils'
@@ -27,7 +26,7 @@ export default async function AdminAccountsPage({
 
   const { data, error } = await client
     .from('profiles')
-    .select('id, full_name, email, username, role, account_status, must_change_password, last_login_at, created_at')
+    .select('id, full_name, email, username, role, account_status, last_login_at, created_at')
     .in('role', [...STAFF_ROLES])
     .order('created_at', { ascending: true })
   if (error) console.error('Could not load administrator accounts', error)
@@ -43,7 +42,7 @@ export default async function AdminAccountsPage({
       <PageHeader
         eyebrow="Administration"
         title="Admin Accounts"
-        description="Create dashboard accounts and assign role-based permissions. Accounts use the existing Supabase authentication; public registration is never available for administrators."
+        description="The dashboard uses a single authorised administrator account. Public registration is never available for administrators."
       />
 
       {params.updated && <Flash>Account updated.</Flash>}
@@ -83,11 +82,6 @@ export default async function AdminAccountsPage({
                           <p className="admin-table-sub">
                             {String(account.username ?? '—')} · {String(account.email ?? '')}
                           </p>
-                          {account.must_change_password && (
-                            <span className="mt-1 inline-block">
-                              <Badge tone="amber">Must change password</Badge>
-                            </span>
-                          )}
                         </td>
                         <td>
                           {locked ? (
@@ -139,7 +133,7 @@ export default async function AdminAccountsPage({
                             </form>
                           ) : (
                             <span className="block text-right text-xs text-[var(--admin-faint)]">
-                              {isSelf ? 'Manage in Change Password' : 'Protected'}
+                              {isSelf ? 'Single administrator account' : 'Protected'}
                             </span>
                           )}
                         </td>
@@ -150,13 +144,6 @@ export default async function AdminAccountsPage({
               </table>
             </div>
           )}
-        </Card>
-
-        <Card
-          title="Create an administrator account"
-          subtitle="The account is active immediately with a temporary password"
-        >
-          <CreateAccountForm roleOptions={roleOptions} />
         </Card>
       </div>
     </>

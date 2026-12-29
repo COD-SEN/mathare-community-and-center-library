@@ -1,7 +1,6 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { z } from 'zod'
 import {
   DEFAULT_ROLE_CAPABILITIES,
   STAFF_ROLES,
@@ -16,110 +15,9 @@ import { BACKUP_TABLES, RESTORE_SAFE_TABLES } from '@/lib/admin/constants'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
-export type AccountFormState = { status: 'idle' | 'error' | 'success'; message?: string }
-
-const accountSchema = z.object({
-  fullName: z.string().trim().min(2, 'Enter the account holder’s full name.').max(120),
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(3, 'Usernames need at least 3 characters.')
-    .max(40)
-    .regex(/^[a-z0-9._-]+$/, 'Use letters, numbers, dots, dashes or underscores only.'),
-  email: z.email('Enter a valid email address.').max(254),
-  role: z.enum(STAFF_ROLES, { message: 'Choose a staff role.' }),
-  password: z
-    .string()
-    .min(10, 'Temporary passwords need at least 10 characters.')
-    .max(72)
-    .refine((value) => /[A-Za-z]/.test(value) && /[0-9]/.test(value), {
-      message: 'Include at least one letter and one number.',
-    }),
-})
-
 function formString(formData: FormData, key: string) {
   const value = formData.get(key)
   return typeof value === 'string' ? value : ''
-}
-
-export async function createAdminAccountAction(
-  _prevState: AccountFormState,
-  formData: FormData,
-): Promise<AccountFormState> {
-  const session = await requireCapability('accounts.manage', '/admin/administration/accounts')
-  const admin = serviceClient()
-  if (!admin) return { status: 'error', message: 'The database is not configured.' }
-
-  const parsed = accountSchema.safeParse({
-    fullName: formString(formData, 'fullName'),
-    username: formString(formData, 'username'),
-    email: formString(formData, 'email').toLowerCase(),
-    role: formString(formData, 'role'),
-    password: formString(formData, 'password'),
-  })
-  if (!parsed.success) {
-    return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Please check the account details.' }
-  }
-
-  const { fullName, username, email, role, password } = parsed.data
-
-  if (role === 'super_admin' && session.staffRole !== 'super_admin') {
-    return { status: 'error', message: 'Only a super administrator can create another super administrator.' }
-  }
-
-  const [usernameCheck, emailCheck] = await Promise.all([
-    admin.from('profiles').select('id').ilike('username', username).maybeSingle(),
-    admin.from('profiles').select('id').ilike('email', email).maybeSingle(),
-  ])
-  if (usernameCheck.data) return { status: 'error', message: 'That username is already in use.' }
-  if (emailCheck.data) return { status: 'error', message: 'An account with that email already exists.' }
-
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  })
-  if (createError || !created.user) {
-    console.error('Could not create staff auth user', createError)
-    return { status: 'error', message: 'The account could not be created. The email may already be registered.' }
-  }
-
-  const { error: profileError } = await admin.from('profiles').upsert(
-    {
-      id: created.user.id,
-      full_name: fullName,
-      email,
-      username,
-      role,
-      account_status: 'active',
-      must_change_password: true,
-    },
-    { onConflict: 'id' },
-  )
-  if (profileError) {
-    console.error('Could not create staff profile', profileError)
-    await admin.auth.admin.deleteUser(created.user.id).catch(() => undefined)
-    return { status: 'error', message: 'The account profile could not be created. Please try again.' }
-  }
-
-  await logActivity(admin, session.user.id, 'accounts.create', 'profile', created.user.id, {
-    username,
-    role,
-  })
-  await createNotification(admin, {
-    type: 'account',
-    title: 'Administrator account created',
-    message: `${fullName} (${username}) was created with the ${role} role.`,
-    link: '/admin/administration/accounts',
-  })
-  revalidatePaths(['/admin/administration/accounts'])
-
-  return {
-    status: 'success',
-    message: `Account created for ${username}. Share the temporary password securely — they must change it at first sign-in.`,
-  }
 }
 
 export async function updateAdminAccountAction(formData: FormData) {

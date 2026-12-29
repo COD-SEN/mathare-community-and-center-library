@@ -14,8 +14,7 @@ import {
   type RoleOverrides,
   type StaffRole,
 } from '@/lib/admin/roles'
-
-export const ADMIN_ROLES = ['admin', 'super_admin'] as const
+import { isAuthorisedAdministrator } from '@/lib/admin/account'
 
 export type AdminProfile = {
   id: string
@@ -24,7 +23,6 @@ export type AdminProfile = {
   role: string
   accountStatus: string
   username: string | null
-  mustChangePassword: boolean
 }
 
 export type AdminSession = {
@@ -71,7 +69,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
 
   const { data } = await supabase
     .from('profiles')
-    .select('id, full_name, email, role, account_status, username, must_change_password')
+    .select('id, full_name, email, role, account_status, username')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -83,18 +81,15 @@ export async function getAdminSession(): Promise<AdminSession | null> {
         role: String(data.role ?? 'student'),
         accountStatus: String(data.account_status ?? 'pending'),
         username: data.username ? String(data.username) : null,
-        mustChangePassword: Boolean(data.must_change_password),
       }
     : null
 
-  const isAdmin = Boolean(
-    profile &&
-      (ADMIN_ROLES as readonly string[]).includes(profile.role) &&
-      profile.accountStatus === 'active',
-  )
+  const authorised = isAuthorisedAdministrator(profile)
+
+  const isAdmin = authorised
 
   const staffRole: StaffRole | null =
-    profile && profile.accountStatus === 'active' && isStaffRole(profile.role) ? profile.role : null
+    authorised && profile && isStaffRole(profile.role) ? profile.role : null
 
   let capabilities: Capability[] = []
   if (staffRole) {

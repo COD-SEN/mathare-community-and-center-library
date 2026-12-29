@@ -86,10 +86,6 @@ export default async function AdminDashboardLayout({
     return <AccessDenied email={session.user.email ?? 'your account'} status={session.profile?.accountStatus} />
   }
 
-  if (session.profile.mustChangePassword) {
-    redirect('/admin/change-password?first=1')
-  }
-
   const dataClient = createAdminClient() ?? session.supabase
 
   const [pendingResult, unreadResult, notificationsResult] = await Promise.all([

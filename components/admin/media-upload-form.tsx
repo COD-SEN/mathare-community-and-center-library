@@ -3,11 +3,19 @@
 import { useActionState } from 'react'
 import { LoaderCircle, UploadCloud } from 'lucide-react'
 import { uploadMediaAction, type MediaUploadState } from '@/app/admin/(dashboard)/actions/media'
+import { runClientAction } from '@/lib/action-client'
 
 const initialState: MediaUploadState = { status: 'idle' }
 
+async function uploadAction(prev: MediaUploadState, formData: FormData): Promise<MediaUploadState> {
+  return runClientAction(() => uploadMediaAction(prev, formData), {
+    status: 'error',
+    message: 'We could not reach the server. Check your connection and try again.',
+  })
+}
+
 export function MediaUploadForm({ albums }: { albums: { id: string; name: string }[] }) {
-  const [state, formAction, pending] = useActionState(uploadMediaAction, initialState)
+  const [state, formAction, pending] = useActionState(uploadAction, initialState)
 
   return (
     <form action={formAction} className="grid gap-5">

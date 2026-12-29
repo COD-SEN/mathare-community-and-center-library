@@ -2504,3 +2504,52 @@ a.admin-stat:hover {
     font-size: 1.6rem;
   }
 }
+
+/* Password visibility toggle (Admin Portal) */
+
+.password-field {
+  position: relative;
+  width: 100%;
+}
+
+.password-field > input {
+  padding-right: 3rem;
+}
+
+.password-field > .admin-input {
+  min-height: 44px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.password-toggle:hover {
+  color: var(--forest);
+  background: rgb(var(--brand-mid-rgb) / 0.1);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--forest-mid);
+  outline-offset: 1px;
+}
+
+.password-toggle svg {
+  pointer-events: none;
+}
