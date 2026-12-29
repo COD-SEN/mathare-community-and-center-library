@@ -78,7 +78,8 @@ export default async function StudentDashboardPage() {
   const fullName = (profile?.full_name || metadataName || '').trim()
   const firstName = fullName.split(/\s+/)[0] || 'student'
   const email = user.email ?? ''
-  const role = (profile?.role || 'student').replace(/^./, (letter) => letter.toUpperCase())
+  const rawRole = typeof profile?.role === 'string' && profile.role ? profile.role : 'student'
+  const role = rawRole.charAt(0).toUpperCase() + rawRole.slice(1)
   const memberSince = formatDate(profile?.created_at ?? user.created_at ?? '')
 
   return (

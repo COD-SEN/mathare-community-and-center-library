@@ -305,7 +305,9 @@ footer { background: #292929; color: var(--white); }
   .resource-card { min-height: 190px; }
   .student-visit { align-items: flex-start; flex-direction: column; padding: 40px 20px; gap: 12px; }
   .student-footer { align-items: flex-start; flex-direction: column; justify-content: center; min-height: 74px; gap: 4px; }
-  .student-brand { font-size: 9px; }
+  .student-topbar { gap: 12px; min-height: 64px; }
+  .student-back { white-space: nowrap; }
+  .student-brand { font-size: 9px; line-height: 1.45; text-align: right; }
   .student-cta-row { align-items: stretch; flex-direction: column; max-width: 280px; }
   .auth-panel { padding: 28px 16px 44px; }
   .auth-card { padding: 26px 20px 24px; }
