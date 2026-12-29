@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isSameOrigin } from '@/lib/http/origin'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'
@@ -28,16 +29,6 @@ function deviceFromAgent(agent: string): 'desktop' | 'mobile' | 'tablet' {
   if (/iPad|Tablet/i.test(agent)) return 'tablet'
   if (/Mobi|Android|iPhone|iPod/i.test(agent)) return 'mobile'
   return 'desktop'
-}
-
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-  try {
-    return new URL(origin).host === request.headers.get('host')
-  } catch {
-    return false
-  }
 }
 
 export async function POST(request: Request) {

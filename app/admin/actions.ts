@@ -5,16 +5,19 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
   getAdminSession,
+  isStoryImageUploadPath,
   removePublicImages,
+  resolveStoryImageUpload,
   todayIsoDate,
   uniqueStorySlug,
-  uploadPublicImage,
-  validateImageFile,
 } from '@/lib/admin'
 import type { StoryFormField, StoryFormState } from '@/lib/admin-types'
 import { LOGIN_PATH } from '@/lib/auth/paths'
 import {
+  IMAGE_MIME_EXTENSIONS,
   MAX_GALLERY_PHOTOS,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_MB,
   normaliseLineBreaks,
   RELATIONSHIP_KEYS,
   relationshipLabel,
@@ -94,10 +97,93 @@ function revalidateStoryPages(slug?: string) {
   revalidatePath('/admin/submissions')
 }
 
-function fileEntries(formData: FormData, key: string): File[] {
-  return formData
-    .getAll(key)
-    .filter((entry): entry is File => typeof entry === 'object' && entry !== null && 'size' in entry && entry.size > 0)
+const MAX_STORY_UPLOADS = MAX_GALLERY_PHOTOS + 1
+const PHOTO_TYPE_ERROR = `Photographs must be JPG, PNG, WebP or AVIF and ${MAX_IMAGE_MB} MB or smaller.`
+
+export type StoryUploadRequest = { kind: 'cover' | 'gallery'; type: string; size: number }
+export type StoryUploadTarget = { path: string; token: string }
+export type PrepareStoryUploadsResult =
+  | { ok: true; targets: StoryUploadTarget[] }
+  | { ok: false; message: string }
+
+/**
+ * Photographs go straight from the browser to Supabase Storage through these
+ * short-lived signed upload URLs, so the file itself never travels inside the
+ * server action body (Vercel Functions cap request bodies at 4.5 MB).
+ */
+export async function prepareStoryImageUploads(
+  requests: StoryUploadRequest[],
+): Promise<PrepareStoryUploadsResult> {
+  const session = await requireAdmin()
+  if (!session || !session.user || !session.can('stories.edit')) {
+    return { ok: false, message: 'Your role does not have permission to upload story photographs.' }
+  }
+  const storage = createAdminClient()
+  if (!storage) {
+    return {
+      ok: false,
+      message: 'Photo storage is not configured yet, so photographs cannot be uploaded right now.',
+    }
+  }
+  if (!Array.isArray(requests) || requests.length === 0) return { ok: true, targets: [] }
+  if (requests.length > MAX_STORY_UPLOADS) {
+    return {
+      ok: false,
+      message: `A story can have one cover photograph and up to ${MAX_GALLERY_PHOTOS} additional photographs.`,
+    }
+  }
+  if (requests.filter((request) => request?.kind === 'cover').length > 1) {
+    return { ok: false, message: 'A story can have only one cover photograph.' }
+  }
+
+  const targets: StoryUploadTarget[] = []
+  for (const request of requests) {
+    const extension = IMAGE_MIME_EXTENSIONS[String(request?.type ?? '').toLowerCase()] ?? null
+    const size = Number(request?.size)
+    if (!extension || !Number.isFinite(size) || size <= 0 || size > MAX_IMAGE_BYTES) {
+      return { ok: false, message: PHOTO_TYPE_ERROR }
+    }
+    const { data, error } = await storage.storage
+      .from(STORY_IMAGES_BUCKET)
+      .createSignedUploadUrl(`stories/${crypto.randomUUID()}.${extension}`, { upsert: false })
+    if (error || !data) {
+      console.error('Could not prepare a story photograph upload', error)
+      return {
+        ok: false,
+        message: 'We could not start the photograph upload right now. Please try again.',
+      }
+    }
+    targets.push({ path: data.path, token: data.token })
+  }
+  return { ok: true, targets }
+}
+
+/** Removes photographs uploaded for a save attempt that never completed. */
+export async function discardStoryImageUploads(paths: string[]): Promise<void> {
+  const session = await requireAdmin()
+  if (!session || !session.user || !session.can('stories.edit')) return
+  const storage = createAdminClient()
+  if (!storage) return
+
+  const removable = (Array.isArray(paths) ? paths : [])
+    .filter(isStoryImageUploadPath)
+    .slice(0, MAX_STORY_UPLOADS)
+  if (removable.length === 0) return
+
+  try {
+    await storage.storage.from(STORY_IMAGES_BUCKET).remove(removable)
+  } catch (error) {
+    console.error('Could not discard unused story photographs', error)
+  }
+}
+
+function uploadedGalleryPaths(formData: FormData): string[] {
+  try {
+    const parsed: unknown = JSON.parse(formString(formData, 'galleryUploads') || '[]')
+    return Array.isArray(parsed) ? parsed.filter(isStoryImageUploadPath) : []
+  } catch {
+    return []
+  }
 }
 
 export async function saveStory(
@@ -153,22 +239,17 @@ export async function saveStory(
   // Moving a story to drafts always clears the featured flag; the featured
   // toggle only applies to published stories.
 
-  const coverFile = fileEntries(formData, 'cover')[0] ?? null
-  const galleryFiles = fileEntries(formData, 'gallery')
+  // Photographs arrive as paths of objects the browser already uploaded to
+  // Storage; the files themselves are never part of this request.
+  const coverUploadField = formString(formData, 'coverUpload')
+  const coverUpload = coverUploadField ? (isStoryImageUploadPath(coverUploadField) ? coverUploadField : null) : null
+  const galleryUploads = uploadedGalleryPaths(formData)
 
-  if (galleryFiles.length > MAX_GALLERY_PHOTOS) {
+  if (coverUploadField && !coverUpload) {
+    fieldErrors.cover = 'Please upload a JPG, PNG, WebP or AVIF photograph.'
+  }
+  if (galleryUploads.length > MAX_GALLERY_PHOTOS) {
     fieldErrors.gallery = `Please add up to ${MAX_GALLERY_PHOTOS} photographs at a time.`
-  }
-  if (coverFile) {
-    const problem = await validateImageFile(coverFile)
-    if (problem) fieldErrors.cover = problem
-  }
-  for (const file of galleryFiles) {
-    const problem = await validateImageFile(file)
-    if (problem) {
-      fieldErrors.gallery ??= problem
-      break
-    }
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -215,7 +296,7 @@ export async function saveStory(
   const removedPhotos = existingPhotos.filter((photo) => removedPhotoIds.has(photo.id))
   const keptPhotos = existingPhotos.filter((photo) => !removedPhotoIds.has(photo.id))
 
-  if (keptPhotos.length + galleryFiles.length > MAX_GALLERY_PHOTOS) {
+  if (keptPhotos.length + galleryUploads.length > MAX_GALLERY_PHOTOS) {
     return {
       status: 'error',
       message: 'Please check the highlighted fields and try again.',
@@ -226,7 +307,7 @@ export async function saveStory(
   }
 
   const storage = createAdminClient()
-  if ((coverFile || galleryFiles.length > 0) && !storage) {
+  if ((coverUpload || galleryUploads.length > 0) && !storage) {
     return {
       status: 'error',
       message: 'Photo storage is not configured yet, so photographs cannot be uploaded right now.',
@@ -238,19 +319,19 @@ export async function saveStory(
   const oldCoverUrl = existing?.cover_image_url ?? null
 
   let coverUrl: string | null = oldCoverUrl
-  if (!existing && !coverFile) coverUrl = null
-  if (data.removeCover && !coverFile) coverUrl = null
+  if (!existing && !coverUpload) coverUrl = null
+  if (data.removeCover && !coverUpload) coverUrl = null
 
-  if (coverFile && storage) {
-    const upload = await uploadPublicImage(storage, coverFile, `stories/${storyId}`)
-    if ('error' in upload) {
+  if (coverUpload && storage) {
+    const resolved = await resolveStoryImageUpload(storage, coverUpload)
+    if ('error' in resolved) {
       return {
         status: 'error',
         message: 'Please check the highlighted fields and try again.',
-        fieldErrors: { cover: upload.error },
+        fieldErrors: { cover: resolved.error },
       }
     }
-    coverUrl = upload.url
+    coverUrl = resolved.url
   }
 
   const status = data.intent === 'published' ? 'published' : 'draft'
@@ -332,31 +413,34 @@ export async function saveStory(
     if (error) console.error('Could not update story photograph', error)
   }
 
-  // Upload new gallery photographs.
-  if (galleryFiles.length > 0 && storage) {
+  // Attach the gallery photographs the browser uploaded to Storage.
+  if (galleryUploads.length > 0 && storage) {
     const highestOrder = keptPhotos.reduce((max, photo) => Math.max(max, photo.sort_order ?? 0), 0)
-    const uploads: string[] = []
-    const newRows: { story_id: string; image_url: string; sort_order: number }[] = []
+    const uploadedUrls: string[] = []
 
-    for (const [index, file] of galleryFiles.entries()) {
-      const upload = await uploadPublicImage(storage, file, `stories/${storyId}`)
-      if ('error' in upload) {
-        await removePublicImages(storage, uploads)
+    for (const path of galleryUploads) {
+      const resolved = await resolveStoryImageUpload(storage, path)
+      if ('error' in resolved) {
         revalidateStoryPages(slug)
         return {
           status: 'error',
-          message: 'The story was saved, but a new photograph could not be uploaded. Please try again.',
-          fieldErrors: { gallery: upload.error },
+          message: 'The story was saved, but a new photograph could not be added. Please try again.',
+          fieldErrors: { gallery: resolved.error },
         }
       }
-      uploads.push(upload.url)
-      newRows.push({ story_id: storyId, image_url: upload.url, sort_order: highestOrder + 1 + index })
+      uploadedUrls.push(resolved.url)
     }
+
+    const newRows = uploadedUrls.map((imageUrl, index) => ({
+      story_id: storyId,
+      image_url: imageUrl,
+      sort_order: highestOrder + 1 + index,
+    }))
 
     const { error } = await supabase.from('story_photos').insert(newRows)
     if (error) {
       console.error('Could not add story photographs', error)
-      await removePublicImages(storage, uploads)
+      await removePublicImages(storage, uploadedUrls)
       revalidateStoryPages(slug)
       return {
         status: 'error',

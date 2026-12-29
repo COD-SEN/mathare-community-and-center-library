@@ -1,16 +1,20 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState, useTransition, type FormEvent } from 'react'
 import { LoaderCircle, Save } from 'lucide-react'
 import { saveEntityAction } from '@/app/admin/(dashboard)/actions/entities'
 import { saveContentAction } from '@/app/admin/(dashboard)/actions/content'
+import { prepareFieldUploads } from '@/app/admin/(dashboard)/actions/uploads'
 import {
+  documentMimeForFile,
+  imageMimeForFile,
   linesToText,
   pairsToLines,
   type FieldDef,
   type FieldOption,
 } from '@/lib/admin/fields'
 import type { EntityFormState } from '@/lib/admin/records'
+import { createClient } from '@/lib/supabase/client'
 
 const initialState: EntityFormState = { status: 'idle' }
 
@@ -61,21 +65,104 @@ export function DynamicForm({
   submitLabel = 'Save changes',
   hiddenFields,
 }: DynamicFormProps) {
-  const [state, formAction, pending] = useActionState(async (prev: EntityFormState, formData: FormData) => {
+  const [state, formAction, actionPending] = useActionState(async (prev: EntityFormState, formData: FormData) => {
     if (mode === 'content') return saveContentAction(kindKey, prev, formData)
     return saveEntityAction(kindKey, prev, formData)
   }, initialState)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [isSubmitting, startTransition] = useTransition()
+  const pending = uploading || isSubmitting || actionPending
+
+  /**
+   * Uploads chosen files straight to Storage with short-lived signed URLs, then
+   * submits their object paths with the form so large photographs and documents
+   * never travel inside the Server Action body.
+   */
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    setUploadError(null)
+
+    const chosen: { field: FieldDef; file: File }[] = []
+    for (const field of fields) {
+      if (field.type !== 'image' && field.type !== 'file') continue
+      const input = form.elements.namedItem(field.name) as HTMLInputElement | null
+      const file = input?.files?.[0]
+      if (!file || file.size === 0) continue
+      chosen.push({ field, file })
+      formData.delete(field.name)
+    }
+
+    if (chosen.length === 0) {
+      startTransition(() => formAction(formData))
+      return
+    }
+
+    const mimeFor = (field: FieldDef, file: File) =>
+      field.type === 'image' ? imageMimeForFile(file) : documentMimeForFile(file)
+
+    setUploading(true)
+    try {
+      const prepared = await prepareFieldUploads(
+        mode,
+        kindKey,
+        chosen.map(({ field, file }) => ({
+          name: field.name,
+          type: mimeFor(field, file),
+          size: file.size,
+        })),
+      )
+      if (!prepared.ok) {
+        setUploadError(prepared.message)
+        return
+      }
+
+      const supabase = createClient()
+      for (const [index, { field, file }] of chosen.entries()) {
+        const target = prepared.targets[index]
+        const { error } = await supabase.storage
+          .from(target.bucket)
+          .uploadToSignedUrl(target.path, target.token, file, {
+            contentType: mimeFor(field, file),
+            cacheControl: '31536000',
+          })
+        if (error) {
+          setUploadError(`We could not upload “${file.name}”. Check your connection and try again.`)
+          return
+        }
+        formData.set(`upload_${field.name}`, target.path)
+        formData.delete(`remove_${field.name}`)
+      }
+
+      startTransition(() => formAction(formData))
+    } catch (error) {
+      console.error('File upload failed', error)
+      setUploadError('We could not upload that file right now. Please try again.')
+    } finally {
+      setUploading(false)
+    }
+  }
 
   const errors = state.fieldErrors ?? {}
 
   return (
-    <form action={formAction} className="grid gap-5" noValidate>
+    <form onSubmit={handleSubmit} className="grid gap-5" noValidate>
       {recordId && <input type="hidden" name="id" value={recordId} />}
       <input type="hidden" name="returnTo" value={returnTo} />
       {hiddenFields &&
         Object.entries(hiddenFields).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
+
+      {uploadError && (
+        <p className="admin-flash" data-tone="error" role="alert">
+          {uploadError}
+        </p>
+      )}
 
       {state.status === 'error' && state.message && (
         <p className="admin-flash" data-tone="error" role="alert">

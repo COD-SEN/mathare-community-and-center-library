@@ -9,21 +9,20 @@ import {
   type EntityFormState,
 } from '@/lib/admin/records'
 import { logActivity, requireStaff, revalidatePaths, serviceClient } from '@/lib/admin/server'
-import { storyImagePathFromUrl, uploadPublicImage, validateImageFile } from '@/lib/admin'
+import {
+  DOCUMENT_EXTENSIONS,
+  DOCUMENT_MIME_EXTENSIONS,
+  MAX_DOCUMENT_BYTES,
+  resolveUploadedDocument,
+  resolveUploadedImage,
+  storyImagePathFromUrl,
+  uploadPublicImage,
+  validateImageFile,
+} from '@/lib/admin'
 import { DOCUMENTS_BUCKET } from '@/lib/admin/constants'
 import { STORY_IMAGES_BUCKET } from '@/lib/stories'
 
-const DOCUMENT_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'])
-const DOCUMENT_MIME_TYPES = new Set([
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-])
-const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
+const DOCUMENT_MIME_TYPES = new Set(Object.keys(DOCUMENT_MIME_EXTENSIONS))
 
 function formString(formData: FormData, key: string) {
   const value = formData.get(key)
@@ -127,6 +126,31 @@ export async function saveEntityAction(
     }
   }
 
+  // Files the browser already uploaded straight to Storage via signed URLs.
+  for (const { field, path } of parsed.uploadedFields) {
+    if (field.type === 'image') {
+      const resolved = await resolveUploadedImage(admin, path)
+      if ('error' in resolved) {
+        fieldErrors[field.name] = resolved.error
+        continue
+      }
+      values[field.name] = resolved.url
+      if (field.pathName) values[field.pathName] = resolved.path
+    } else if (field.type === 'file') {
+      const resolved = await resolveUploadedDocument(admin, path)
+      if ('error' in resolved) {
+        fieldErrors[field.name] = resolved.error
+        continue
+      }
+      values[field.name] = resolved.path
+      if (field.pathName) values[field.pathName] = resolved.path
+      if (def.table === 'documents') {
+        values.mime_type = resolved.mimeType
+        values.file_size = resolved.size
+      }
+    }
+  }
+
   if (Object.keys(fieldErrors).length > 0) {
     return {
       status: 'error',
@@ -185,7 +209,14 @@ export async function deleteEntityAction(formData: FormData) {
   const { data: row } = await admin.from(def.table).select('*').eq('id', id).maybeSingle()
   if (!row) return
 
-  // Best-effort storage cleanup for uploaded files that belong to this record.
+  const { error } = await admin.from(def.table).delete().eq('id', id)
+  if (error) {
+    console.error(`Could not delete from ${def.table}`, error)
+    redirect(`${returnTo}?error=delete_failed`)
+  }
+
+  // Best-effort storage cleanup after the row is gone, so a failed delete never
+  // leaves the record pointing at a removed file.
   for (const field of def.fields) {
     if (field.type !== 'image' && field.type !== 'file') continue
     const value = (row as Record<string, unknown>)[field.name]
@@ -202,12 +233,6 @@ export async function deleteEntityAction(formData: FormData) {
     } catch (error) {
       console.error('Could not remove uploaded file', error)
     }
-  }
-
-  const { error } = await admin.from(def.table).delete().eq('id', id)
-  if (error) {
-    console.error(`Could not delete from ${def.table}`, error)
-    redirect(`${returnTo}?error=delete_failed`)
   }
 
   await logActivity(admin, session.user.id, `${def.key}.delete`, def.table, id, {

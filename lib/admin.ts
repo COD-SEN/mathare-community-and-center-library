@@ -1,8 +1,10 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
+import { DOCUMENTS_BUCKET } from '@/lib/admin/constants'
 import {
   ACCEPTED_IMAGE_TYPES,
+  IMAGE_MIME_EXTENSIONS,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
   STORY_IMAGES_BUCKET,
@@ -188,6 +190,180 @@ export async function uploadPublicImage(
 
   const { data } = admin.storage.from(STORY_IMAGES_BUCKET).getPublicUrl(path)
   return { url: data.publicUrl, path }
+}
+
+export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
+
+/** Allowed document types mapped to the file extension used in Storage. */
+export const DOCUMENT_MIME_EXTENSIONS: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+}
+
+export const DOCUMENT_EXTENSIONS = new Set(Object.values(DOCUMENT_MIME_EXTENSIONS))
+
+const IMAGE_FOLDERS = [
+  'stories',
+  'media',
+  'programmes',
+  'history',
+  'events',
+  'announcements',
+  'testimonials',
+  'pages',
+  'seo',
+] as const
+
+export type ImageFolder = (typeof IMAGE_FOLDERS)[number]
+
+const IMAGE_UPLOAD_PATH = new RegExp(`^(${IMAGE_FOLDERS.join('|')})/[0-9a-f-]{36}\\.(jpg|png|webp|avif)$`)
+const DOCUMENT_UPLOAD_PATH = /^documents\/[0-9a-f-]{36}\.(pdf|doc|docx|ppt|pptx|xls|xlsx)$/
+
+/** Shape of an object path minted by createSignedImageUpload or the story upload action. */
+export function isImageUploadPath(value: unknown): value is string {
+  return typeof value === 'string' && IMAGE_UPLOAD_PATH.test(value)
+}
+
+export function isDocumentUploadPath(value: unknown): value is string {
+  return typeof value === 'string' && DOCUMENT_UPLOAD_PATH.test(value)
+}
+
+/** Creates a short-lived signed URL so the browser can upload a photograph directly. */
+export async function createSignedImageUpload(
+  admin: SupabaseClient,
+  folder: ImageFolder,
+  type: string,
+  size: number,
+): Promise<{ path: string; token: string } | { error: string }> {
+  const extension = IMAGE_MIME_EXTENSIONS[String(type ?? '').toLowerCase()] ?? null
+  if (!extension || !Number.isFinite(size) || size <= 0 || size > MAX_IMAGE_BYTES) {
+    return { error: `Photographs must be JPG, PNG, WebP or AVIF and ${MAX_IMAGE_MB} MB or smaller.` }
+  }
+
+  const path = `${folder}/${crypto.randomUUID()}.${extension}`
+  const { data, error } = await admin.storage
+    .from(STORY_IMAGES_BUCKET)
+    .createSignedUploadUrl(path, { upsert: false })
+
+  if (error || !data) {
+    console.error('Could not prepare a photograph upload', error)
+    return { error: 'We could not start the photograph upload right now. Please try again.' }
+  }
+  return { path: data.path, token: data.token }
+}
+
+export async function createSignedDocumentUpload(
+  admin: SupabaseClient,
+  type: string,
+  size: number,
+): Promise<{ path: string; token: string } | { error: string }> {
+  const extension = DOCUMENT_MIME_EXTENSIONS[String(type ?? '').toLowerCase()] ?? null
+  if (!extension || !Number.isFinite(size) || size <= 0 || size > MAX_DOCUMENT_BYTES) {
+    return { error: 'Please upload a PDF, Word, PowerPoint or Excel document up to 25 MB.' }
+  }
+
+  const path = `documents/${crypto.randomUUID()}.${extension}`
+  const { data, error } = await admin.storage
+    .from(DOCUMENTS_BUCKET)
+    .createSignedUploadUrl(path, { upsert: false })
+
+  if (error || !data) {
+    console.error('Could not prepare a document upload', error)
+    return { error: 'We could not start the document upload right now. Please try again.' }
+  }
+  return { path: data.path, token: data.token }
+}
+
+/**
+ * Confirms a photograph the browser uploaded straight to Storage and returns
+ * its public URL. Rejects anything that is not a correctly typed object.
+ */
+export async function resolveUploadedImage(
+  admin: SupabaseClient,
+  path: string,
+): Promise<{ url: string; path: string } | { error: string }> {
+  if (!isImageUploadPath(path)) {
+    return { error: 'Please upload a JPG, PNG, WebP or AVIF photograph.' }
+  }
+
+  const bucket = admin.storage.from(STORY_IMAGES_BUCKET)
+  const { data, error } = await bucket.info(path)
+  if (error || !data) {
+    return { error: 'That photograph did not finish uploading. Please choose it again and save.' }
+  }
+
+  const contentType = String(data.contentType ?? '').toLowerCase()
+  const extension = path.slice(path.lastIndexOf('.') + 1)
+  if (
+    !(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(contentType) ||
+    IMAGE_MIME_EXTENSIONS[contentType] !== extension
+  ) {
+    return { error: 'Please upload a JPG, PNG, WebP or AVIF photograph.' }
+  }
+  if (typeof data.size === 'number' && data.size > MAX_IMAGE_BYTES) {
+    return { error: `Photographs must be ${MAX_IMAGE_MB} MB or smaller.` }
+  }
+
+  return { url: bucket.getPublicUrl(path).data.publicUrl, path }
+}
+
+/** Confirms a document the browser uploaded straight to the private documents bucket. */
+export async function resolveUploadedDocument(
+  admin: SupabaseClient,
+  path: string,
+): Promise<{ path: string; mimeType: string; size: number | null } | { error: string }> {
+  if (!isDocumentUploadPath(path)) {
+    return { error: 'Please upload a PDF, Word, PowerPoint or Excel document.' }
+  }
+
+  const bucket = admin.storage.from(DOCUMENTS_BUCKET)
+  const { data, error } = await bucket.info(path)
+  if (error || !data) {
+    return { error: 'That document did not finish uploading. Please choose it again and save.' }
+  }
+
+  const contentType = String(data.contentType ?? '').toLowerCase()
+  const extension = path.slice(path.lastIndexOf('.') + 1)
+  if (DOCUMENT_MIME_EXTENSIONS[contentType] !== extension) {
+    return { error: 'That file type is not supported for documents.' }
+  }
+  if (typeof data.size === 'number' && data.size > MAX_DOCUMENT_BYTES) {
+    return { error: 'Documents must be 25 MB or smaller.' }
+  }
+
+  return {
+    path,
+    mimeType: contentType,
+    size: typeof data.size === 'number' ? data.size : null,
+  }
+}
+
+const STORY_UPLOAD_PATH = /^stories\/[0-9a-f-]{36}\.(jpg|png|webp|avif)$/
+
+/** Shape of an object path minted by prepareStoryImageUploads. */
+export function isStoryImageUploadPath(value: unknown): value is string {
+  return typeof value === 'string' && STORY_UPLOAD_PATH.test(value)
+}
+
+/**
+ * Confirms a photograph that the browser uploaded straight to Storage and
+ * returns the public URL to save. Rejects anything that is not a real,
+ * correctly typed object in the story bucket.
+ */
+export async function resolveStoryImageUpload(
+  admin: SupabaseClient,
+  path: string,
+): Promise<{ url: string } | { error: string }> {
+  if (!isStoryImageUploadPath(path)) {
+    return { error: 'Please upload a JPG, PNG, WebP or AVIF photograph.' }
+  }
+  const resolved = await resolveUploadedImage(admin, path)
+  return 'error' in resolved ? resolved : { url: resolved.url }
 }
 
 export function storyImagePathFromUrl(url: string | null | undefined): string | null {

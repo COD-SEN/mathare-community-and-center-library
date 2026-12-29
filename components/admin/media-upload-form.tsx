@@ -1,19 +1,101 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState, useTransition, type FormEvent } from 'react'
 import { LoaderCircle, UploadCloud } from 'lucide-react'
-import { uploadMediaAction, type MediaUploadState } from '@/app/admin/(dashboard)/actions/media'
+import { prepareMediaUploads, uploadMediaAction, type MediaUploadState } from '@/app/admin/(dashboard)/actions/media'
+import { imageMimeForFile } from '@/lib/admin/fields'
+import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_MB, STORY_IMAGES_BUCKET } from '@/lib/stories'
+import { createClient } from '@/lib/supabase/client'
 
 const initialState: MediaUploadState = { status: 'idle' }
 
 export function MediaUploadForm({ albums }: { albums: { id: string; name: string }[] }) {
-  const [state, formAction, pending] = useActionState(uploadMediaAction, initialState)
+  const [state, formAction, actionPending] = useActionState(uploadMediaAction, initialState)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [isSubmitting, startTransition] = useTransition()
+  const pending = uploading || isSubmitting || actionPending
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const form = event.currentTarget
+    const input = form.elements.namedItem('files') as HTMLInputElement | null
+    const files = Array.from(input?.files ?? [])
+    setUploadError(null)
+
+    if (files.length === 0) {
+      setUploadError('Choose at least one photograph to upload.')
+      return
+    }
+    if (files.length > 20) {
+      setUploadError('Upload up to 20 photographs at a time.')
+      return
+    }
+    for (const file of files) {
+      const type = imageMimeForFile(file)
+      if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(type)) {
+        setUploadError(`“${file.name}” is not a JPG, PNG, WebP or AVIF photograph.`)
+        return
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        setUploadError(`“${file.name}” is larger than ${MAX_IMAGE_MB} MB.`)
+        return
+      }
+    }
+
+    const formData = new FormData(form)
+    formData.delete('files')
+    setUploading(true)
+    try {
+      const prepared = await prepareMediaUploads(
+        files.map((file) => ({ type: imageMimeForFile(file), size: file.size })),
+      )
+      if (!prepared.ok) {
+        setUploadError(prepared.message)
+        return
+      }
+
+      const supabase = createClient()
+      const uploads: { path: string; name: string }[] = []
+      for (const [index, file] of files.entries()) {
+        const target = prepared.targets[index]
+        const { error } = await supabase.storage
+          .from(STORY_IMAGES_BUCKET)
+          .uploadToSignedUrl(target.path, target.token, file, {
+            contentType: imageMimeForFile(file),
+            cacheControl: '31536000',
+          })
+        if (error) {
+          setUploadError(`We could not upload “${file.name}”. Check your connection and try again.`)
+          return
+        }
+        uploads.push({ path: target.path, name: file.name })
+      }
+
+      formData.set('uploads', JSON.stringify(uploads))
+      startTransition(() => formAction(formData))
+    } catch (error) {
+      console.error('Media upload failed', error)
+      setUploadError('We could not upload those photographs right now. Please try again.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const message = uploadError ?? (state.status !== 'idle' ? state.message : null)
+  const tone = uploadError ? 'error' : state.status
 
   return (
-    <form action={formAction} className="grid gap-5">
-      {state.status !== 'idle' && state.message && (
-        <p className="admin-flash" data-tone={state.status === 'error' ? 'error' : 'success'} role="status">
-          {state.message}
+    <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+      {message && (
+        <p
+          className="admin-flash"
+          data-tone={tone === 'error' ? 'error' : 'success'}
+          role={tone === 'error' ? 'alert' : 'status'}
+        >
+          {message}
         </p>
       )}
 
@@ -31,8 +113,9 @@ export function MediaUploadForm({ albums }: { albums: { id: string; name: string
           className="admin-input"
         />
         <p className="admin-hint">
-          JPG, PNG, WebP or AVIF, up to 8 MB each. Up to 20 photographs at a time. Original files
-          are stored unchanged in the library&apos;s existing story-images storage bucket.
+          JPG, PNG, WebP or AVIF, up to {MAX_IMAGE_MB} MB each. Up to 20 photographs at a time.
+          Original files are stored unchanged in the library&apos;s existing story-images storage
+          bucket.
         </p>
       </div>
 

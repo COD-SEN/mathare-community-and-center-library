@@ -11,7 +11,7 @@ import {
   setStoryStatusAction,
   toggleStoryHomepageAction,
 } from '@/app/admin/(dashboard)/actions/stories'
-import { requireCapability, requireStaff, serviceClient } from '@/lib/admin/server'
+import { requireCapability, serviceClient } from '@/lib/admin/server'
 import { relationshipLabel } from '@/lib/stories'
 
 export const metadata: Metadata = { title: 'Stories' }

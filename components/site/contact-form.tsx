@@ -69,6 +69,14 @@ export function ContactForm({ initialTopic }: { initialTopic: EnquiryTopic }) {
     startedAt.current = Date.now()
   }
 
+  /** Moves keyboard focus to the first field that failed validation. */
+  function focusFirstError(errors: FieldErrors) {
+    const order = ['name', 'email', 'phone', 'message', 'consent'] as const
+    const first = order.find((key) => errors[key])
+    if (!first) return
+    window.requestAnimationFrame(() => document.getElementById(first)?.focus())
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
@@ -94,6 +102,7 @@ export function ContactForm({ initialTopic }: { initialTopic: EnquiryTopic }) {
       }
       setFieldErrors(errors)
       setStatus({ kind: 'error', message: 'Please check the highlighted fields and try again.' })
+      focusFirstError(errors)
       return
     }
 
@@ -142,7 +151,10 @@ export function ContactForm({ initialTopic }: { initialTopic: EnquiryTopic }) {
         return
       }
 
-      if (result?.fieldErrors) setFieldErrors(result.fieldErrors)
+      if (result?.fieldErrors) {
+        setFieldErrors(result.fieldErrors)
+        focusFirstError(result.fieldErrors)
+      }
       setStatus({
         kind: 'error',
         message:
@@ -181,7 +193,7 @@ export function ContactForm({ initialTopic }: { initialTopic: EnquiryTopic }) {
             <CircleCheck size={22} aria-hidden="true" />
           </span>
           <h3 className="mt-4 font-serif text-xl font-bold text-forest-deep">
-            Thank you — your message is on its way.
+            Thank you — your message has been received.
           </h3>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{status.message}</p>
           <button type="button" className="btn btn-outline btn-sm mt-5" onClick={resetForm}>

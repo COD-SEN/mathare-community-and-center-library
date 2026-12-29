@@ -3,7 +3,6 @@ import Link from 'next/link'
 import {
   Archive,
   CheckCircle2,
-  CircleAlert,
   ExternalLink,
   Inbox,
   MailQuestion,

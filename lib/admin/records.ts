@@ -56,12 +56,15 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export type ParsedFields = {
   values: Record<string, unknown>
   fileFields: { field: FieldDef; file: File }[]
+  uploadedFields: { field: FieldDef; path: string }[]
   errors: Record<string, string>
 }
 
 /**
  * Validates submitted fields against the entity/content definition. File inputs
- * are returned separately so the caller can upload them after validation.
+ * are returned separately so the caller can upload them after validation, and
+ * `upload_<field>` carries the Storage object path when the browser already
+ * uploaded the file directly.
  */
 export function parseFields(
   fields: FieldDef[],
@@ -70,6 +73,7 @@ export function parseFields(
 ): ParsedFields {
   const values: Record<string, unknown> = {}
   const fileFields: { field: FieldDef; file: File }[] = []
+  const uploadedFields: { field: FieldDef; path: string }[] = []
   const errors: Record<string, string> = {}
 
   for (const field of fields) {
@@ -83,9 +87,15 @@ export function parseFields(
 
     if (type === 'image' || type === 'file') {
       const upload = formData.get(name)
-      if (upload && typeof upload === 'object' && 'size' in upload && upload.size > 0) {
-        fileFields.push({ field, file: upload as File })
-      }
+      const file =
+        upload && typeof upload === 'object' && 'size' in upload && upload.size > 0
+          ? (upload as File)
+          : null
+      if (file) fileFields.push({ field, file })
+
+      const uploadedPath = formString(formData, `upload_${name}`).trim()
+      if (uploadedPath) uploadedFields.push({ field, path: uploadedPath })
+
       if (formChecked(formData, `remove_${name}`)) {
         values[name] = null
         if (field.pathName) values[field.pathName] = null
@@ -93,7 +103,7 @@ export function parseFields(
         const current = formString(formData, `current_${name}`).trim()
         if (current) values[name] = current
       }
-      if (field.required && !values[name] && !fileFields.some((entry) => entry.field.name === name)) {
+      if (field.required && !values[name] && !file && !uploadedPath) {
         // Only enforce on create-style forms; updates may keep an existing file.
         if (!options.partial) errors[name] = `${field.label} is required.`
       }
@@ -168,7 +178,7 @@ export function parseFields(
     }
   }
 
-  return { values, fileFields, errors }
+  return { values, fileFields, uploadedFields, errors }
 }
 
 /** Converts a database row into strings/booleans for the generic form. */
