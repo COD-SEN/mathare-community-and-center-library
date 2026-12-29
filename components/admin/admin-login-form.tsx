@@ -1,8 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { KeyRound, LoaderCircle, LogIn } from 'lucide-react'
 import { adminSignIn, type AdminLoginState } from '@/app/admin/login/actions'
+import { PasswordInput } from '@/components/ui/password-input'
+import { ADMIN_RESET_PASSWORD_PATH } from '@/lib/auth/paths'
 
 const initialState: AdminLoginState = { status: 'idle' }
 
@@ -37,13 +40,20 @@ export function AdminLoginForm({ next }: { next?: string }) {
       </div>
 
       <div>
-        <label htmlFor="admin-password" className="form-label">
-          Password
-        </label>
-        <input
+        <div className="mb-1.5 flex items-center justify-between gap-3">
+          <label htmlFor="admin-password" className="form-label mb-0">
+            Password
+          </label>
+          <Link
+            href={ADMIN_RESET_PASSWORD_PATH}
+            className="text-xs font-semibold text-forest hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+        <PasswordInput
           id="admin-password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           className="form-input"

@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from 'react'
 import { CheckCircle2, KeyRound, LoaderCircle } from 'lucide-react'
 import { changeAdminPassword, type PasswordState } from '@/app/admin/login/actions'
+import { PasswordInput } from '@/components/ui/password-input'
 
 const initialState: PasswordState = { status: 'idle' }
 
@@ -39,10 +40,9 @@ export function PasswordForm({ redirectTo }: { redirectTo?: string }) {
         <label htmlFor="current-password" className="form-label">
           Current password
         </label>
-        <input
+        <PasswordInput
           id="current-password"
           name="currentPassword"
-          type="password"
           autoComplete="current-password"
           required
           className="form-input"
@@ -53,12 +53,12 @@ export function PasswordForm({ redirectTo }: { redirectTo?: string }) {
         <label htmlFor="new-password" className="form-label">
           New password
         </label>
-        <input
+        <PasswordInput
           id="new-password"
           name="newPassword"
-          type="password"
           autoComplete="new-password"
           minLength={10}
+          maxLength={72}
           required
           className="form-input"
         />
@@ -71,12 +71,12 @@ export function PasswordForm({ redirectTo }: { redirectTo?: string }) {
         <label htmlFor="confirm-password" className="form-label">
           Confirm new password
         </label>
-        <input
+        <PasswordInput
           id="confirm-password"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           minLength={10}
+          maxLength={72}
           required
           className="form-input"
         />

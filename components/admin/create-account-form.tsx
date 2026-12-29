@@ -6,6 +6,7 @@ import {
   createAdminAccountAction,
   type AccountFormState,
 } from '@/app/admin/(dashboard)/actions/administration'
+import { PasswordInput } from '@/components/ui/password-input'
 
 const initialState: AccountFormState = { status: 'idle' }
 
@@ -67,10 +68,9 @@ export function CreateAccountForm({ roleOptions }: { roleOptions: { value: strin
           <label htmlFor="account-password" className="admin-label">
             Temporary password <span aria-hidden="true">*</span>
           </label>
-          <input
+          <PasswordInput
             id="account-password"
             name="password"
-            type="text"
             required
             minLength={10}
             maxLength={72}
