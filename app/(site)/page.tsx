@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Clock, ExternalLink, Laptop, MapPin, Trophy, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, Clock, ExternalLink, Laptop, MapPin, Phone, Trophy, Users } from 'lucide-react'
 import { HomeHero } from '@/components/home/home-hero'
 import { CtaBand } from '@/components/site/cta-band'
 import { LibraryMap } from '@/components/site/library-map'
@@ -185,6 +185,19 @@ export default async function HomePage() {
                     <span className="block text-sm font-normal text-ink-soft">
                       {site.hours.closed}: closed
                     </span>
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Phone size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest-mid" />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                    Phone
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-forest-deep">
+                    <a href={site.phoneHref} className="underline-offset-4 hover:underline">
+                      {site.phone}
+                    </a>
                   </dd>
                 </div>
               </div>

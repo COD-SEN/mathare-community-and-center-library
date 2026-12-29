@@ -45,26 +45,11 @@ export function SiteHeader() {
   return (
     <header>
       <div className="bg-forest-deep text-cream">
-        <div className="container flex min-h-9 items-center justify-between gap-3 py-1 text-xs max-[419px]:justify-center">
-          <p className="hidden min-w-0 truncate font-medium tracking-[0.02em] text-cream/85 min-[420px]:block">
+        <div className="container flex min-h-9 items-center justify-between gap-3 py-1 text-xs">
+          <p className="min-w-0 truncate font-medium tracking-[0.02em] text-cream/85">
             {site.motto}
           </p>
-          <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-            <ThemeSwitcher />
-            <div className="hidden items-center gap-5 text-cream/75 sm:flex">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock size={13} aria-hidden="true" />
-                {site.hours.days}, {site.hours.time}
-              </span>
-              <a
-                href={site.phoneHref}
-                className="hidden items-center gap-1.5 transition-colors hover:text-terracotta lg:inline-flex"
-              >
-                <Phone size={13} aria-hidden="true" />
-                {site.phone}
-              </a>
-            </div>
-          </div>
+          <ThemeSwitcher />
         </div>
       </div>
 

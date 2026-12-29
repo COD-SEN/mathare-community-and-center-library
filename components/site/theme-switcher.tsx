@@ -60,7 +60,7 @@ export function ThemeSwitcher() {
               aria-hidden="true"
               className={cn('size-2 rounded-full ring-1 ring-black/15 ring-inset', option.swatch)}
             />
-            {option.label}
+            <span className="hidden min-[420px]:inline">{option.label}</span>
           </button>
         )
       })}
