@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useActionState, useRef, useState, type ChangeEvent } from 'react'
 import {
   CircleAlert,
   CircleCheck,
@@ -178,25 +178,12 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
     clearLocalError('gallery')
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (pending) return
-
-    const form = event.currentTarget
-    const formData = new FormData(form)
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
-
-    formData.set('intent', submitter?.name === 'intent' && submitter.value ? submitter.value : 'draft')
-    if (story) formData.set('storyId', story.id)
-
-    formAction(formData)
-  }
-
   const coverError = localErrors.cover ?? errors.cover
   const galleryError = localErrors.gallery ?? errors.gallery
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+    <form action={formAction} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      {story && <input type="hidden" name="storyId" value={story.id} />}
       <div className="grid min-w-0 gap-6">
         {state.status === 'error' && state.message && (
           <div
