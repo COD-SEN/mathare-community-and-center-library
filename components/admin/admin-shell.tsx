@@ -11,7 +11,6 @@ import {
   Brush,
   CalendarDays,
   ChevronDown,
-  CircleHelp,
   Database,
   ExternalLink,
   FileText,
@@ -52,7 +51,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { adminSignOut } from '@/app/admin/login/actions'
-import { markAllNotificationsRead, markNotificationRead } from '@/app/admin/(dashboard)/notifications-actions'
+import { markAllNotificationsRead } from '@/app/admin/(dashboard)/notifications-actions'
 import type { NavGroup } from '@/lib/admin/nav'
 import { cn } from '@/lib/utils'
 

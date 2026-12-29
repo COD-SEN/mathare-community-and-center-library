@@ -6,6 +6,7 @@ import {
   MAX_IMAGE_MB,
   STORY_SUBMISSIONS_BUCKET,
 } from '@/lib/stories'
+import { isSameOrigin } from '@/lib/http/origin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
@@ -43,17 +44,6 @@ function isRateLimited(key: string) {
 function clientKey(request: Request) {
   const forwarded = request.headers.get('x-forwarded-for')
   return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
-}
-
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-
-  try {
-    return new URL(origin).host === request.headers.get('host')
-  } catch {
-    return false
-  }
 }
 
 /**

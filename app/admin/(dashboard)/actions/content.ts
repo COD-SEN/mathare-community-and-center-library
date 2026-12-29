@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { getContentDef } from '@/lib/admin/content-defs'
 import { parseFields, type EntityFormState } from '@/lib/admin/records'
 import { logActivity, requireStaff, revalidatePaths, serviceClient } from '@/lib/admin/server'
-import { uploadPublicImage, validateImageFile } from '@/lib/admin'
+import { resolveUploadedImage, uploadPublicImage, validateImageFile } from '@/lib/admin'
 import { splitLines, splitPairs } from '@/lib/admin/fields'
 
 function formString(formData: FormData, key: string) {
@@ -67,6 +67,17 @@ export async function saveContentAction(
       continue
     }
     doc[field.name] = upload.url
+  }
+
+  // Photographs the browser already uploaded straight to Storage.
+  for (const { field, path } of parsed.uploadedFields) {
+    if (field.type !== 'image') continue
+    const resolved = await resolveUploadedImage(admin, path)
+    if ('error' in resolved) {
+      fieldErrors[field.name] = resolved.error
+      continue
+    }
+    doc[field.name] = resolved.url
   }
 
   if (Object.keys(fieldErrors).length > 0) {

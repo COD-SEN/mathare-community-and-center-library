@@ -49,6 +49,39 @@ export const STORY_LENGTHS = {
   body: 40000,
 } as const
 
+/** MIME type per document extension; browsers often report an empty type for Office files. */
+export const DOCUMENT_MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+
+const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  avif: 'image/avif',
+}
+
+function extensionOf(name: string) {
+  return name.split('.').pop()?.toLowerCase() ?? ''
+}
+
+export function documentMimeForFile(file: { name: string; type?: string }) {
+  return DOCUMENT_MIME_BY_EXTENSION[extensionOf(file.name)] ?? (file.type || '')
+}
+
+export function imageMimeForFile(file: { name: string; type?: string }) {
+  const fromName = IMAGE_MIME_BY_EXTENSION[extensionOf(file.name)]
+  if (fromName) return fromName
+  return file.type || ''
+}
+
 export function splitLines(value: string): string[] {
   return value
     .split(/\r?\n/)

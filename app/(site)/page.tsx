@@ -40,14 +40,6 @@ export async function generateMetadata() {
   })
 }
 
-const libraryOffers = [
-  'A welcoming reading space and book collection',
-  'Literacy support through Read to Rise',
-  'Digital skills sessions through Tech for Tomorrow',
-  'Chess and strategic thinking through Mind Masters',
-  'Leadership and mentorship through The Next Generation',
-]
-
 export const revalidate = 120
 
 export default async function HomePage() {

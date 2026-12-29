@@ -8,6 +8,7 @@ import {
   normaliseLineBreaks,
   STORY_SUBMISSIONS_BUCKET,
 } from '@/lib/stories'
+import { isSameOrigin } from '@/lib/http/origin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { createClient } from '@/lib/supabase/server'
@@ -52,17 +53,6 @@ function clientKey(request: Request) {
     request.headers.get('x-real-ip') ||
     'unknown'
   )
-}
-
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-
-  try {
-    return new URL(origin).host === request.headers.get('host')
-  } catch {
-    return false
-  }
 }
 
 export async function POST(request: Request) {

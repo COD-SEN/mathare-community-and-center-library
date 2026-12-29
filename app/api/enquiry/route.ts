@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { enquirySchema, topicDetails, type EnquiryInput } from '@/lib/enquiry'
 import { site } from '@/lib/site'
+import { isSameOrigin } from '@/lib/http/origin'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'
@@ -99,17 +100,6 @@ function clientKey(request: Request) {
     request.headers.get('x-real-ip') ||
     'unknown'
   )
-}
-
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-
-  try {
-    return new URL(origin).host === request.headers.get('host')
-  } catch {
-    return false
-  }
 }
 
 export async function POST(request: Request) {
