@@ -1,0 +1,205 @@
+import type { SupabaseClient, User } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/server'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
+import {
+  ACCEPTED_IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_MB,
+  STORY_IMAGES_BUCKET,
+} from '@/lib/stories'
+
+export const ADMIN_ROLES = ['admin', 'super_admin'] as const
+
+export type AdminProfile = {
+  id: string
+  fullName: string
+  email: string
+  role: string
+  accountStatus: string
+}
+
+export type AdminSession = {
+  supabase: SupabaseClient
+  user: User | null
+  profile: AdminProfile | null
+  isAdmin: boolean
+}
+
+/**
+ * Resolves the signed-in user and their profile. `isAdmin` is only true when
+ * the account has an active administrator role, matching public.is_library_admin().
+ */
+export async function getAdminSession(): Promise<AdminSession | null> {
+  if (!isSupabaseConfigured()) return null
+
+  const supabase = await createClient()
+
+  let user: User | null = null
+  try {
+    const { data } = await supabase.auth.getUser()
+    user = data.user ?? null
+  } catch {
+    user = null
+  }
+
+  if (!user) {
+    return { supabase, user: null, profile: null, isAdmin: false }
+  }
+
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role, account_status')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const profile: AdminProfile | null = data
+    ? {
+        id: String(data.id),
+        fullName: String(data.full_name ?? ''),
+        email: String(data.email ?? user.email ?? ''),
+        role: String(data.role ?? 'student'),
+        accountStatus: String(data.account_status ?? 'pending'),
+      }
+    : null
+
+  const isAdmin = Boolean(
+    profile &&
+      (ADMIN_ROLES as readonly string[]).includes(profile.role) &&
+      profile.accountStatus === 'active',
+  )
+
+  return { supabase, user, profile, isAdmin }
+}
+
+export type DetectedImage = { mime: string; ext: string }
+
+/** Identifies an image from its magic bytes instead of trusting the upload's MIME type. */
+export async function detectImageType(file: File): Promise<DetectedImage | null> {
+  const bytes = new Uint8Array(await file.slice(0, 32).arrayBuffer())
+  const startsWith = (signature: number[], offset = 0) =>
+    signature.every((value, index) => bytes[offset + index] === value)
+  const ascii = (offset: number, length: number) =>
+    String.fromCharCode(...bytes.slice(offset, offset + length))
+
+  if (startsWith([0xff, 0xd8, 0xff])) return { mime: 'image/jpeg', ext: 'jpg' }
+  if (startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    return { mime: 'image/png', ext: 'png' }
+  }
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return { mime: 'image/webp', ext: 'webp' }
+  if (ascii(4, 4) === 'ftyp' && ['avif', 'avis'].includes(ascii(8, 4))) {
+    return { mime: 'image/avif', ext: 'avif' }
+  }
+  return null
+}
+
+export async function validateImageFile(file: File): Promise<string | null> {
+  if (file.size === 0) return 'That file is empty. Please choose a different photograph.'
+  if (file.size > MAX_IMAGE_BYTES) {
+    return `Photographs must be ${MAX_IMAGE_MB} MB or smaller.`
+  }
+  const detected = await detectImageType(file)
+  if (!detected || !(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(detected.mime)) {
+    return 'Please upload a JPG, PNG, WebP or AVIF photograph.'
+  }
+  return null
+}
+
+/**
+ * Uploads a validated photograph to the public story-images bucket and
+ * returns its public URL. Callers must have authorised an administrator.
+ */
+export async function uploadPublicImage(
+  admin: SupabaseClient,
+  file: File,
+  folder: string,
+): Promise<{ url: string; path: string } | { error: string }> {
+  const detected = await detectImageType(file)
+  if (!detected) {
+    return { error: 'Please upload a JPG, PNG, WebP or AVIF photograph.' }
+  }
+
+  const path = `${folder}/${crypto.randomUUID()}.${detected.ext}`
+  const { error } = await admin.storage
+    .from(STORY_IMAGES_BUCKET)
+    .upload(path, await file.arrayBuffer(), {
+      contentType: detected.mime,
+      cacheControl: '31536000',
+      upsert: false,
+    })
+
+  if (error) {
+    console.error('Story image upload failed', error)
+    return { error: 'We could not upload that photograph. Please try again.' }
+  }
+
+  const { data } = admin.storage.from(STORY_IMAGES_BUCKET).getPublicUrl(path)
+  return { url: data.publicUrl, path }
+}
+
+export function storyImagePathFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null
+  const marker = `/storage/v1/object/public/${STORY_IMAGES_BUCKET}/`
+  const index = url.indexOf(marker)
+  if (index === -1) return null
+  return decodeURIComponent(url.slice(index + marker.length).split('?')[0])
+}
+
+/** Best-effort cleanup of story photographs in the public bucket. */
+export async function removePublicImages(
+  admin: SupabaseClient | null,
+  urls: (string | null | undefined)[],
+): Promise<void> {
+  if (!admin) return
+  const paths = urls
+    .map((url) => storyImagePathFromUrl(url))
+    .filter((path): path is string => Boolean(path))
+  if (paths.length === 0) return
+  try {
+    await admin.storage.from(STORY_IMAGES_BUCKET).remove(paths)
+  } catch (error) {
+    console.error('Could not remove story images', error)
+  }
+}
+
+export function slugifyStoryTitle(title: string): string {
+  const base = title
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120)
+    .replace(/-+$/g, '')
+
+  if (base.length < 2) return 'library-story'
+  if (base === 'share') return 'share-story'
+  return base
+}
+
+/** Builds a URL-safe slug from the title, adding a numeric suffix when taken. */
+export async function uniqueStorySlug(supabase: SupabaseClient, title: string): Promise<string> {
+  const base = slugifyStoryTitle(title)
+  let candidate = base
+
+  for (let n = 2; n < 50; n += 1) {
+    const { data, error } = await supabase
+      .from('stories')
+      .select('id')
+      .eq('slug', candidate)
+      .maybeSingle()
+
+    if (error) {
+      return `${base.slice(0, 108)}-${crypto.randomUUID().slice(0, 6)}`
+    }
+    if (!data) return candidate
+
+    const suffix = `-${n}`
+    candidate = `${base.slice(0, 120 - suffix.length)}${suffix}`
+  }
+
+  return `${base.slice(0, 108)}-${crypto.randomUUID().slice(0, 6)}`
+}
+
+export function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10)
+}

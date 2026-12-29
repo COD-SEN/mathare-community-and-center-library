@@ -6,9 +6,9 @@ import { getStories } from '@/lib/content'
 import { pageMetadata } from '@/lib/metadata'
 
 export const metadata = pageMetadata({
-  title: 'News & Stories',
+  title: 'News & Updates',
   description:
-    'News, updates and stories from Mathare Community Centre Library in Mathare, Nairobi.',
+    'News, announcements and updates from Mathare Community Centre Library in Mathare, Nairobi.',
   path: '/news',
 })
 
@@ -18,11 +18,15 @@ export default async function NewsPage() {
   return (
     <main>
       <PageHero
-        eyebrow="News & Stories"
-        title="Stories from the shelves."
-        lede="News, updates and stories from Mathare Community Centre Library will be published here."
-        breadcrumbs={[{ label: 'News & Stories' }]}
-      />
+        eyebrow="News & Updates"
+        title="What's new at the library."
+        lede="Announcements, programme updates and news from Mathare Community Centre Library. Looking for personal stories from the community? Visit Our Stories."
+        breadcrumbs={[{ label: 'News & Updates' }]}
+      >
+        <Link href="/stories" className="btn btn-primary">
+          Read Our Stories
+        </Link>
+      </PageHero>
 
       <section className="container py-16 sm:py-20">
         {stories.length > 0 ? (
@@ -83,10 +87,11 @@ export default async function NewsPage() {
 
               <div className="flex flex-1 flex-col justify-between rounded-xl border border-line bg-white p-6">
                 <p className="text-[15px] leading-relaxed text-ink-soft">
-                  Have a story to share? We would love to hear from you.
+                  Have a story to share? Add it to Our Stories and the library team will be in
+                  touch.
                 </p>
-                <Link href="/contact" className="link-arrow mt-4">
-                  Share a story idea
+                <Link href="/stories/share" className="link-arrow mt-4">
+                  Share your story
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>

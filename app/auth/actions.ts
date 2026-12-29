@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getEmailRedirectTo } from '@/lib/auth/site-url'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
-import { STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
+import { ADMIN_HOME_PATH, STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
 import type { AuthFormState, SignUpField } from '@/lib/auth/state'
 
 const signUpSchema = z
@@ -151,12 +151,12 @@ export async function signInStudent(
     return { status: 'error', fieldErrors: collectFieldErrors(parsed.error.issues) }
   }
 
-  let nextPath = sanitizeNextPath(String(formData.get('next') ?? ''))
-  if (nextPath.startsWith('/auth/')) nextPath = STUDENT_DASHBOARD_PATH
+  const requestedNext = String(formData.get('next') ?? '').trim()
+  let nextPath = STUDENT_DASHBOARD_PATH
 
   try {
     const supabase = await createClient()
-    const { error } = await supabase.auth.signInWithPassword(parsed.data)
+    const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
 
     if (error) {
       switch (authErrorCode(error)) {
@@ -183,6 +183,28 @@ export async function signInStudent(
           }
       }
     }
+
+    // Active administrators land in the admin dashboard unless the link asked
+    // for a specific page; students keep going to the student dashboard.
+    let isActiveAdmin = false
+    const userId = data.user?.id
+    if (userId) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, account_status')
+        .eq('id', userId)
+        .maybeSingle()
+
+      isActiveAdmin = Boolean(
+        profile &&
+          (profile.role === 'admin' || profile.role === 'super_admin') &&
+          profile.account_status === 'active',
+      )
+    }
+
+    const fallback = isActiveAdmin ? ADMIN_HOME_PATH : STUDENT_DASHBOARD_PATH
+    nextPath = requestedNext ? sanitizeNextPath(requestedNext, fallback) : fallback
+    if (nextPath.startsWith('/auth/')) nextPath = fallback
   } catch {
     return {
       status: 'error',

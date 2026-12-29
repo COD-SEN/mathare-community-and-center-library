@@ -1,4 +1,5 @@
 export const STUDENT_DASHBOARD_PATH = '/student/dashboard'
+export const ADMIN_HOME_PATH = '/admin'
 export const LOGIN_PATH = '/auth/login'
 
 export function sanitizeNextPath(value: string | null | undefined, fallback = STUDENT_DASHBOARD_PATH): string {

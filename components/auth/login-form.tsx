@@ -64,7 +64,7 @@ export function LoginForm({ next }: { next?: string }) {
 
       <button type="submit" className="button-red auth-submit" disabled={pending}>
         {pending && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
-        {pending ? 'Signing you in' : 'Log in to student portal'}
+        {pending ? 'Signing you in' : 'Log in'}
       </button>
 
       {state.code === 'email_not_confirmed' && (
@@ -72,7 +72,11 @@ export function LoginForm({ next }: { next?: string }) {
       )}
 
       <p className="auth-switch">
-        New to the library? <Link href="/auth/sign-up">Create a student account</Link>
+        New to the library? <Link href="/auth/sign-up">Create an account</Link>
+      </p>
+      <p className="auth-switch">
+        Setting up the first administrator account?{' '}
+        <Link href="/admin/setup">Claim administrator access</Link>
       </p>
     </form>
   )

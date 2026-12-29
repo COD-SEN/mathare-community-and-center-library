@@ -1,9 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { LOGIN_PATH, STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
+import { ADMIN_HOME_PATH, LOGIN_PATH, STUDENT_DASHBOARD_PATH, sanitizeNextPath } from '@/lib/auth/paths'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
-const PROTECTED_PREFIXES = [STUDENT_DASHBOARD_PATH]
+const PROTECTED_PREFIXES = [STUDENT_DASHBOARD_PATH, ADMIN_HOME_PATH]
 const GUEST_ONLY_PATHS = ['/auth/login', '/auth/sign-up']
 
 function redirectWithSessionCookies(url: URL, response: NextResponse) {

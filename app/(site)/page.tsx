@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, BookOpen, Clock, ExternalLink, Laptop, MapPin, Phone, Trophy, Users } from 'lucide-react'
 import { HomeHero } from '@/components/home/home-hero'
+import { HomeStories } from '@/components/home/home-stories'
 import { CtaBand } from '@/components/site/cta-band'
 import { LibraryMap } from '@/components/site/library-map'
 import { ProgrammeCard } from '@/components/site/programme-card'
@@ -10,6 +11,7 @@ import { getGalleryItems, getProgrammes, getStories } from '@/lib/content'
 import { photoDimensions } from '@/lib/photos'
 import { pageMetadata } from '@/lib/metadata'
 import { fullAddress, partners, site, values } from '@/lib/site'
+import { getHomepageStories } from '@/lib/stories-server'
 
 const valueIcons = { BookOpen, Laptop, Users, Trophy } as const
 
@@ -36,11 +38,14 @@ const libraryOffers = [
   'Leadership and mentorship through The Next Generation',
 ]
 
+export const revalidate = 120
+
 export default async function HomePage() {
-  const [programmes, stories, gallery] = await Promise.all([
+  const [programmes, stories, gallery, communityStories] = await Promise.all([
     getProgrammes(),
     getStories(),
     getGalleryItems(),
+    getHomepageStories(3),
   ])
 
   const slides = gallery
@@ -320,17 +325,19 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <section className="border-t border-line bg-mist">
+      <HomeStories stories={communityStories} />
+
+      <section className={`${communityStories.length > 0 ? 'border-y' : 'border-t'} border-line bg-mist`}>
         <div className="container py-16 sm:py-20">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="eyebrow">News &amp; Stories</p>
+              <p className="eyebrow">News &amp; Updates</p>
               <h2 className="mt-4 max-w-lg font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
-                Stories from the shelves.
+                Latest news from the library.
               </h2>
             </div>
             <Link href="/news" className="link-arrow shrink-0">
-              News &amp; stories
+              News &amp; updates
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>

@@ -57,7 +57,7 @@ export function SiteHeader() {
         <div className="container flex h-[68px] items-center justify-between gap-3">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-2.5 lg:flex xl:gap-5">
+          <nav aria-label="Primary" className="hidden items-center gap-3 xl:flex 2xl:gap-5">
             {primaryNav.map((link) => {
               const active = isActivePath(pathname, link.href)
               return (
@@ -66,7 +66,7 @@ export function SiteHeader() {
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'nav-link lg:text-[12px] xl:text-[13px]',
+                    'nav-link xl:text-[12.5px] 2xl:text-[13px]',
                     active && 'nav-link-active',
                   )}
                 >
@@ -88,7 +88,7 @@ export function SiteHeader() {
             <button
               ref={toggleRef}
               type="button"
-              className="grid size-11 place-items-center rounded-lg border border-line bg-white text-forest transition-colors hover:border-forest-mid lg:hidden"
+              className="grid size-11 place-items-center rounded-lg border border-line bg-white text-forest transition-colors hover:border-forest-mid xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -106,7 +106,7 @@ export function SiteHeader() {
         {menuOpen && (
           <div
             id="mobile-navigation"
-            className="absolute inset-x-0 top-full max-h-[calc(100dvh-6.5rem)] overflow-y-auto border-b border-line bg-cream shadow-brand-menu lg:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-6.5rem)] overflow-y-auto border-b border-line bg-cream shadow-brand-menu xl:hidden"
           >
             <nav aria-label="Mobile" className="container py-2">
               <ul>

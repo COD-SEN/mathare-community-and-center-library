@@ -672,6 +672,25 @@ html[data-theme='red'] {
     );
   }
 
+  /* Community stories: a slightly larger reading size than news posts */
+  .story-prose {
+    font-size: 1.0625rem;
+    line-height: 1.85;
+  }
+
+  .story-prose > p:first-of-type {
+    color: var(--ink);
+    font-size: 1.125rem;
+  }
+
+  .story-prose.prose-site h2 {
+    margin-top: 2.5rem;
+  }
+
+  .story-prose blockquote {
+    font-size: 1.0625rem;
+  }
+
   /* Long-form content (legal pages and CMS markdown bodies) */
   .prose-site,
   .v0-cms-content {
