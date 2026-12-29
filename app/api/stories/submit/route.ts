@@ -251,6 +251,19 @@ export async function POST(request: Request) {
         { status: 500 },
       )
     }
+
+    if (admin) {
+      await admin
+        .from('notifications')
+        .insert({
+          type: 'submission',
+          title: 'New story submission',
+          message: `${data.fullName} submitted “${normaliseLineBreaks(data.title)}” for review.`,
+          link: '/admin/submissions',
+          entity_type: 'story_submissions',
+        })
+        .then(() => undefined, () => undefined)
+    }
   } catch (error) {
     console.error('Story submission failed', error)
     if (photoPath && admin) {

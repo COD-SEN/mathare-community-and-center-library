@@ -4,14 +4,17 @@ import { CtaBand } from '@/components/site/cta-band'
 import { PageHero } from '@/components/site/page-hero'
 import { ProgrammeCard } from '@/components/site/programme-card'
 import { getProgrammes } from '@/lib/content'
-import { pageMetadata } from '@/lib/metadata'
+import { managedPageMetadata } from '@/lib/metadata'
 
-export const metadata = pageMetadata({
-  title: 'Programmes',
-  description:
-    'Explore the four programmes at Mathare Community Centre Library: Read to Rise, Tech for Tomorrow, Mind Masters and The Next Generation.',
-  path: '/programmes',
-})
+export function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'programmes',
+    title: 'Programmes',
+    description:
+      'Explore the four programmes at Mathare Community Centre Library: Read to Rise, Tech for Tomorrow, Mind Masters and The Next Generation.',
+    path: '/programmes',
+  })
+}
 
 export default async function ProgrammesPage() {
   const programmes = await getProgrammes()
@@ -62,6 +65,55 @@ export default async function ProgrammesPage() {
               The library team is preparing details for this page. Please get in touch to ask
               what is running.
             </p>
+          </div>
+        )}
+
+        {programmes.some(
+          (programme) => (programme.objectives?.length ?? 0) + (programme.activities?.length ?? 0) > 0,
+        ) && (
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            {programmes
+              .filter(
+                (programme) =>
+                  (programme.objectives?.length ?? 0) + (programme.activities?.length ?? 0) > 0,
+              )
+              .map((programme) => (
+                <article key={programme.slug} className="rounded-2xl border border-line bg-white p-6 sm:p-7">
+                  <h3 className="font-serif text-xl font-bold text-forest-deep">{programme.title}</h3>
+                  {programme.objectives && programme.objectives.length > 0 && (
+                    <div className="mt-4">
+                      <p className="eyebrow">Objectives</p>
+                      <ul className="mt-3 grid gap-2 text-[15px] text-ink">
+                        {programme.objectives.map((objective) => (
+                          <li key={objective} className="flex gap-3">
+                            <span
+                              aria-hidden="true"
+                              className="mt-[8px] size-2 shrink-0 rounded-sm bg-terracotta"
+                            />
+                            {objective}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {programme.activities && programme.activities.length > 0 && (
+                    <div className="mt-5">
+                      <p className="eyebrow">Activities</p>
+                      <ul className="mt-3 grid gap-2 text-[15px] text-ink-soft">
+                        {programme.activities.map((activity) => (
+                          <li key={activity} className="flex gap-3">
+                            <span
+                              aria-hidden="true"
+                              className="mt-[8px] size-2 shrink-0 rounded-sm bg-forest-mid"
+                            />
+                            {activity}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              ))}
           </div>
         )}
 

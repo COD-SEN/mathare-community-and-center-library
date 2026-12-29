@@ -1,195 +1,393 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { CircleCheck, Plus } from 'lucide-react'
-import { getAdminSession } from '@/lib/admin'
-import { ADMIN_HOME_PATH, LOGIN_PATH } from '@/lib/auth/paths'
-import { formatDate } from '@/lib/format'
+import { Archive, ArchiveRestore, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react'
+import { AutoSubmitSelect } from '@/components/admin/auto-submit-select'
+import { ConfirmSubmit } from '@/components/admin/confirm-submit'
+import { Badge, Card, EmptyState, Flash, PageHeader, formatDay } from '@/components/admin/ui'
+import {
+  deleteStoryAction,
+  setStoryCategoryAction,
+  setStoryFeaturedAction,
+  setStoryStatusAction,
+  toggleStoryHomepageAction,
+} from '@/app/admin/(dashboard)/actions/stories'
+import { requireCapability, requireStaff, serviceClient } from '@/lib/admin/server'
 import { relationshipLabel } from '@/lib/stories'
 
 export const metadata: Metadata = { title: 'Stories' }
 
-type AdminStoriesPageProps = {
-  searchParams: Promise<{ deleted?: string; error?: string }>
+type StoriesPageProps = {
+  searchParams: Promise<{
+    q?: string
+    status?: string
+    category?: string
+    updated?: string
+    deleted?: string
+    error?: string
+  }>
 }
 
 const errorMessages: Record<string, string> = {
+  incomplete: 'Add an excerpt (20+ characters) and the full story (50+ characters) before publishing.',
+  feature_needs_published: 'Only a published story can be the featured story.',
+  feature_failed: 'The featured story could not be changed. Please try again.',
+  status_failed: 'The story status could not be changed. Please try again.',
   delete_failed: 'We could not delete that story. Please try again.',
   notfound: 'That story could not be found. It may already have been deleted.',
 }
 
-const badgeBase =
-  'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em]'
-
-export default async function AdminStoriesPage({ searchParams }: AdminStoriesPageProps) {
+export default async function AdminStoriesPage({ searchParams }: StoriesPageProps) {
   const params = await searchParams
+  const session = await requireCapability('stories.view', '/admin/stories')
+  const client = serviceClient() ?? session.supabase
 
-  const session = await getAdminSession()
-  if (!session || !session.user) {
-    redirect(`${LOGIN_PATH}?next=/admin/stories`)
+  const q = (params.q ?? '').trim()
+  const status = params.status ?? 'all'
+  const category = params.category ?? 'all'
+
+  const [categoriesResult, storiesResult] = await Promise.all([
+    client.from('story_categories').select('id, name, is_active').order('sort_order', { ascending: true }),
+    (async () => {
+      let query = client
+        .from('stories')
+        .select(
+          'id, slug, title, full_name, relationship_key, status, is_featured, show_on_homepage, publication_date, updated_at, category_id, homepage_order',
+        )
+      if (q) {
+        const term = q.replace(/[%,()]/g, ' ').trim()
+        if (term) query = query.or(`title.ilike.%${term}%,full_name.ilike.%${term}%`)
+      }
+      if (status !== 'all') query = query.eq('status', status)
+      if (category === 'none') query = query.is('category_id', null)
+      else if (category !== 'all') query = query.eq('category_id', category)
+      return query
+        .order('is_featured', { ascending: false })
+        .order('publication_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(300)
+    })(),
+  ])
+
+  if (storiesResult.error) console.error('Could not load stories for admin list', storiesResult.error)
+
+  const categories = categoriesResult.data ?? []
+  const rows = storiesResult.data ?? []
+  const categoryMap = new Map(categories.map((item) => [String(item.id), String(item.name)]))
+
+  const canEdit = session.can('stories.edit')
+  const canPublish = session.can('stories.publish')
+  const canDelete = session.can('stories.delete')
+
+  const buildHref = (overrides: Record<string, string>) => {
+    const next = { q, status, category, ...overrides }
+    const search = new URLSearchParams()
+    if (next.q) search.set('q', next.q)
+    if (next.status && next.status !== 'all') search.set('status', next.status)
+    if (next.category && next.category !== 'all') search.set('category', next.category)
+    const query = search.toString()
+    return query ? `/admin/stories?${query}` : '/admin/stories'
   }
-  if (!session.isAdmin) {
-    redirect(ADMIN_HOME_PATH)
-  }
 
-  const { data: stories, error } = await session.supabase
-    .from('stories')
-    .select(
-      'id, slug, title, full_name, relationship_key, status, is_featured, show_on_homepage, publication_date, updated_at',
-    )
-    .order('is_featured', { ascending: false })
-    .order('publication_date', { ascending: false })
-    .order('created_at', { ascending: false })
-
-  if (error) console.error('Could not load stories for admin list', error)
-
-  const rows = stories ?? []
-  const errorMessage = params.error ? errorMessages[params.error] : undefined
+  const statusFilters = [
+    { value: 'all', label: 'All stories' },
+    { value: 'published', label: 'Published' },
+    { value: 'draft', label: 'Drafts' },
+    { value: 'archived', label: 'Archived' },
+  ]
 
   return (
-    <div>
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow">Our Stories</p>
-          <h1 className="mt-3 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
-            Stories
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            Write, edit, publish and feature the community stories shown on Our Stories and the
-            homepage.
-          </p>
-        </div>
-        <Link href="/admin/stories/new" className="btn btn-primary shrink-0">
-          <Plus size={16} aria-hidden="true" />
-          New story
-        </Link>
-      </header>
+    <>
+      <PageHeader
+        eyebrow="Our Stories"
+        title="Stories"
+        description="Search, filter and manage every community story. Publish, archive, feature and assign categories using the existing Our Stories backend."
+        actions={
+          canEdit ? (
+            <Link href="/admin/stories/new" className="admin-btn admin-btn-primary">
+              <Plus size={16} aria-hidden="true" />
+              New story
+            </Link>
+          ) : undefined
+        }
+      />
 
-      {params.deleted && (
-        <p
-          role="status"
-          className="mt-6 flex items-start gap-2.5 rounded-xl border border-forest-mid/25 bg-white p-4 text-sm text-forest-deep"
-        >
-          <CircleCheck size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-forest-mid" />
-          The story has been deleted.
-        </p>
-      )}
-      {errorMessage && (
-        <p
-          role="alert"
-          className="mt-6 rounded-xl border border-destructive/30 bg-white p-4 text-sm text-destructive"
-        >
-          {errorMessage}
-        </p>
-      )}
+      {params.updated && <Flash>Story updated.</Flash>}
+      {params.deleted && <Flash>The story has been deleted.</Flash>}
+      {params.error && <Flash tone="error">{errorMessages[params.error] ?? 'Something went wrong. Please try again.'}</Flash>}
 
-      {rows.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-line bg-white p-8 text-center sm:p-12">
-          <h2 className="font-serif text-2xl font-bold leading-tight text-forest-deep">
-            No stories yet
-          </h2>
-          <p className="mx-auto mt-2 max-w-lg text-[15px] leading-relaxed text-ink-soft">
-            Add the inaugural featured story — your own photograph, words and connection to the
-            library. Nothing is written for you: fill in only what is accurate.
-          </p>
-          <Link href="/admin/stories/new" className="btn btn-primary mt-5">
-            <Plus size={16} aria-hidden="true" />
-            Add the first story
-          </Link>
-        </div>
-      ) : (
-        <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-white">
-          <table className="w-full min-w-[780px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-line bg-cream text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                <th scope="col" className="px-5 py-3.5">
-                  Story
-                </th>
-                <th scope="col" className="px-4 py-3.5">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-3.5">
-                  Publication date
-                </th>
-                <th scope="col" className="px-4 py-3.5">
-                  Last updated
-                </th>
-                <th scope="col" className="px-5 py-3.5 text-right">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((story) => (
-                <tr key={story.id} className="border-b border-line align-top last:border-b-0">
-                  <td className="px-5 py-4">
-                    <Link
-                      href={`/admin/stories/${story.id}`}
-                      className="font-semibold text-forest-deep hover:underline"
-                    >
-                      {story.title}
-                    </Link>
-                    <p className="mt-1 text-xs text-ink-soft">
-                      {story.full_name} · {relationshipLabel(String(story.relationship_key))}
-                    </p>
-                  </td>
-                  <td className="px-4 py-4">
-                    <div className="flex flex-wrap gap-1.5">
-                      {story.status === 'published' ? (
-                        <span className={`${badgeBase} bg-forest text-cream`}>Published</span>
-                      ) : (
-                        <span className={`${badgeBase} border border-line bg-cream text-ink-soft`}>
-                          Draft
-                        </span>
-                      )}
-                      {story.is_featured && (
-                        <span className={`${badgeBase} bg-terracotta text-accent-foreground`}>
-                          Featured
-                        </span>
-                      )}
-                      {story.show_on_homepage && (
-                        <span
-                          className={`${badgeBase} border border-forest/30 bg-cream text-forest`}
-                        >
-                          Homepage
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-ink-soft">
-                    {formatDate(String(story.publication_date))}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-ink-soft">
-                    {formatDate(String(story.updated_at).slice(0, 10))}
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex justify-end gap-2">
-                      <Link
-                        href={`/admin/stories/${story.id}`}
-                        className="btn btn-outline btn-sm"
-                        aria-label={`Edit ${story.title}`}
-                      >
-                        Edit
-                      </Link>
-                      {story.status === 'published' && (
-                        <Link
-                          href={`/stories/${story.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-outline btn-sm"
-                          aria-label={`View ${story.title} on the website`}
-                        >
-                          View
-                        </Link>
-                      )}
-                    </div>
-                  </td>
+      <Card flush>
+        <form method="get" action="/admin/stories" className="admin-toolbar" role="search">
+          {status !== 'all' && <input type="hidden" name="status" value={status} />}
+          {category !== 'all' && <input type="hidden" name="category" value={category} />}
+          <div className="grid flex-1 gap-1">
+            <label htmlFor="story-search" className="admin-label">
+              Search stories by title or contributor
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <input
+                id="story-search"
+                name="q"
+                type="search"
+                defaultValue={q}
+                placeholder="Title or contributor name"
+                className="admin-input min-w-56 flex-1"
+              />
+              <select name="category" defaultValue={category} aria-label="Filter by category" className="admin-select w-auto">
+                <option value="all">All categories</option>
+                <option value="none">Uncategorised</option>
+                {categories.map((item) => (
+                  <option key={String(item.id)} value={String(item.id)}>
+                    {String(item.name)}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="admin-btn admin-btn-outline">
+                <Search size={15} aria-hidden="true" />
+                Search
+              </button>
+              {q && (
+                <Link href={buildHref({ q: '' })} className="admin-btn admin-btn-ghost">
+                  Clear
+                </Link>
+              )}
+            </div>
+          </div>
+        </form>
+
+        <nav className="admin-filter-bar" aria-label="Filter stories by status">
+          {statusFilters.map((filter) => (
+            <Link
+              key={filter.value}
+              href={buildHref({ status: filter.value })}
+              className="admin-chip"
+              aria-current={status === filter.value ? 'true' : undefined}
+            >
+              {filter.label}
+            </Link>
+          ))}
+        </nav>
+
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={Search}
+            title={q || status !== 'all' || category !== 'all' ? 'No matching stories' : 'No stories yet'}
+            action={
+              canEdit && !q ? (
+                <Link href="/admin/stories/new" className="admin-btn admin-btn-primary admin-btn-sm">
+                  <Plus size={15} aria-hidden="true" />
+                  Add the first story
+                </Link>
+              ) : undefined
+            }
+          >
+            {q || status !== 'all' || category !== 'all'
+              ? 'Try a different search or clear the filters.'
+              : 'Community stories you create will appear here.'}
+          </EmptyState>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Story</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Publication date</th>
+                  <th scope="col">Updated</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+              </thead>
+              <tbody>
+                {rows.map((story) => {
+                  const id = String(story.id)
+                  const title = String(story.title)
+                  const storyStatus = String(story.status)
+                  return (
+                    <tr key={id}>
+                      <td>
+                        <Link
+                          href={`/admin/stories/${id}`}
+                          className="admin-table-title hover:underline"
+                        >
+                          {title}
+                        </Link>
+                        <p className="admin-table-sub">
+                          {String(story.full_name)} · {relationshipLabel(String(story.relationship_key))}
+                        </p>
+                      </td>
+                      <td>
+                        {canEdit ? (
+                          <form action={setStoryCategoryAction}>
+                            <input type="hidden" name="id" value={id} />
+                            <input type="hidden" name="returnTo" value="/admin/stories" />
+                            <AutoSubmitSelect
+                              name="categoryId"
+                              label={`Category for ${title}`}
+                              defaultValue={String(story.category_id ?? '')}
+                              options={[
+                                { value: '', label: 'Uncategorised' },
+                                ...categories
+                                  .filter((item) => item.is_active || String(item.id) === String(story.category_id))
+                                  .map((item) => ({ value: String(item.id), label: String(item.name) })),
+                              ]}
+                              className="admin-select !min-h-8 !py-1 !text-xs"
+                            />
+                          </form>
+                        ) : (
+                          <span className="text-xs text-[var(--admin-muted)]">
+                            {story.category_id ? categoryMap.get(String(story.category_id)) ?? '—' : '—'}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge tone={storyStatus}>{storyStatus}</Badge>
+                          {story.is_featured && <Badge tone="amber">Featured</Badge>}
+                          {story.show_on_homepage && <Badge tone="green">Homepage</Badge>}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">{formatDay(story.publication_date)}</td>
+                      <td className="whitespace-nowrap">{formatDay(story.updated_at)}</td>
+                      <td>
+                        <div className="flex items-center justify-end gap-1">
+                          {canEdit && (
+                            <Link
+                              href={`/admin/stories/${id}`}
+                              className="admin-btn admin-btn-ghost admin-btn-sm"
+                              aria-label={`Edit ${title}`}
+                            >
+                              <Pencil size={14} aria-hidden="true" />
+                              Edit
+                            </Link>
+                          )}
+                          {storyStatus === 'published' && (
+                            <Link
+                              href={`/stories/${String(story.slug)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="admin-btn admin-btn-ghost admin-btn-sm"
+                              aria-label={`View ${title} on the website`}
+                            >
+                              <ExternalLink size={14} aria-hidden="true" />
+                            </Link>
+                          )}
+                          {canPublish && storyStatus !== 'published' && (
+                            <form action={setStoryStatusAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="status" value="published" />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <button
+                                type="submit"
+                                className="admin-btn admin-btn-ghost admin-btn-sm"
+                                aria-label={`Publish ${title}`}
+                                title="Publish"
+                              >
+                                <Eye size={14} aria-hidden="true" />
+                              </button>
+                            </form>
+                          )}
+                          {canPublish && storyStatus === 'published' && (
+                            <form action={setStoryStatusAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="status" value="draft" />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <button
+                                type="submit"
+                                className="admin-btn admin-btn-ghost admin-btn-sm"
+                                aria-label={`Unpublish ${title}`}
+                                title="Move to drafts"
+                              >
+                                <EyeOff size={14} aria-hidden="true" />
+                              </button>
+                            </form>
+                          )}
+                          {canPublish && storyStatus === 'published' && (
+                            <form action={setStoryFeaturedAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <button
+                                type="submit"
+                                className="admin-btn admin-btn-ghost admin-btn-sm"
+                                aria-label={story.is_featured ? `Unfeature ${title}` : `Feature ${title}`}
+                                title={story.is_featured ? 'Remove featured story' : 'Make featured story'}
+                              >
+                                <Star
+                                  size={14}
+                                  aria-hidden="true"
+                                  className={story.is_featured ? 'fill-current text-[var(--admin-amber)]' : undefined}
+                                />
+                              </button>
+                            </form>
+                          )}
+                          {canPublish && storyStatus === 'published' && (
+                            <form action={toggleStoryHomepageAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <button
+                                type="submit"
+                                className="admin-btn admin-btn-ghost admin-btn-sm"
+                                aria-label={story.show_on_homepage ? `Remove ${title} from homepage` : `Show ${title} on homepage`}
+                                title={story.show_on_homepage ? 'Remove from homepage' : 'Show on homepage'}
+                              >
+                                {story.show_on_homepage ? (
+                                  <ArchiveRestore size={14} aria-hidden="true" />
+                                ) : (
+                                  <Archive size={14} aria-hidden="true" />
+                                )}
+                              </button>
+                            </form>
+                          )}
+                          {canPublish && storyStatus !== 'archived' && (
+                            <form action={setStoryStatusAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="status" value="archived" />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <button
+                                type="submit"
+                                className="admin-btn admin-btn-ghost admin-btn-sm"
+                                aria-label={`Archive ${title}`}
+                                title="Archive"
+                              >
+                                <Archive size={14} aria-hidden="true" />
+                              </button>
+                            </form>
+                          )}
+                          {canPublish && storyStatus === 'archived' && (
+                            <form action={setStoryStatusAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="status" value="draft" />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <button type="submit" className="admin-btn admin-btn-ghost admin-btn-sm">
+                                <ArchiveRestore size={14} aria-hidden="true" />
+                                Restore
+                              </button>
+                            </form>
+                          )}
+                          {canDelete && (
+                            <form action={deleteStoryAction}>
+                              <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="returnTo" value="/admin/stories" />
+                              <ConfirmSubmit
+                                message={`Delete "${title}"? Its photographs will also be removed. This cannot be undone.`}
+                                className="admin-btn admin-btn-ghost admin-btn-sm text-[var(--admin-danger)]"
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                <span className="sr-only">Delete {title}</span>
+                              </ConfirmSubmit>
+                            </form>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </>
   )
 }

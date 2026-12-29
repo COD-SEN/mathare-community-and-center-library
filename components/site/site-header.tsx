@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Clock, Heart, Menu, Phone, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { primaryNav, site } from '@/lib/site'
+
+export type HeaderNavItem = { href: string; label: string }
 import { Logo } from './logo'
 import { ThemeSwitcher } from './theme-switcher'
 
@@ -13,7 +15,15 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  navItems = [...primaryNav],
+  allowThemeSwitch = true,
+  motto = site.motto,
+}: {
+  navItems?: HeaderNavItem[]
+  allowThemeSwitch?: boolean
+  motto?: string
+} = {}) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -47,9 +57,9 @@ export function SiteHeader() {
       <div className="bg-forest-deep text-cream">
         <div className="container flex min-h-9 items-center justify-between gap-3 py-1 text-xs">
           <p className="min-w-0 truncate font-medium tracking-[0.02em] text-cream/85">
-            {site.motto}
+            {motto}
           </p>
-          <ThemeSwitcher />
+          {allowThemeSwitch && <ThemeSwitcher />}
         </div>
       </div>
 
@@ -58,7 +68,7 @@ export function SiteHeader() {
           <Logo />
 
           <nav aria-label="Primary" className="hidden items-center gap-3 xl:flex 2xl:gap-5">
-            {primaryNav.map((link) => {
+            {navItems.map((link) => {
               const active = isActivePath(pathname, link.href)
               return (
                 <Link
@@ -110,7 +120,7 @@ export function SiteHeader() {
           >
             <nav aria-label="Mobile" className="container py-2">
               <ul>
-                {primaryNav.map((link) => {
+                {navItems.map((link) => {
                   const active = isActivePath(pathname, link.href)
                   return (
                     <li key={link.href} className="border-b border-line/80">

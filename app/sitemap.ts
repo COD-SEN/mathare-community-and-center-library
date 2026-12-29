@@ -14,6 +14,7 @@ const staticRoutes: { path: string; priority: number; changeFrequency: 'weekly' 
   { path: '/impact', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/partners', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/get-involved', priority: 0.9, changeFrequency: 'monthly' },
+  { path: '/resources', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/news', priority: 0.7, changeFrequency: 'weekly' },
   { path: '/gallery', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/contact', priority: 0.8, changeFrequency: 'yearly' },

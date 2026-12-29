@@ -2,14 +2,17 @@ import { GalleryBrowser } from '@/components/gallery/gallery-browser'
 import { CtaBand } from '@/components/site/cta-band'
 import { PageHero } from '@/components/site/page-hero'
 import { getGalleryItems } from '@/lib/content'
-import { pageMetadata } from '@/lib/metadata'
+import { managedPageMetadata } from '@/lib/metadata'
 
-export const metadata = pageMetadata({
-  title: 'Gallery',
-  description:
-    'Authentic photographs of Mathare Community Centre Library in Mathare, Nairobi — the building, reading sessions, computer training, volunteers, partners and the library it took to build.',
-  path: '/gallery',
-})
+export function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'gallery',
+    title: 'Gallery',
+    description:
+      'Authentic photographs of Mathare Community Centre Library in Mathare, Nairobi — the building, reading sessions, computer training, volunteers, partners and the library it took to build.',
+    path: '/gallery',
+  })
+}
 
 export default async function GalleryPage() {
   const items = await getGalleryItems()

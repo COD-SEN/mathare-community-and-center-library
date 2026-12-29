@@ -1,11 +1,19 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { Flash } from '@/components/admin/ui'
 import { StoryEditor } from '@/components/admin/story-editor'
+import { requireStaff } from '@/lib/admin/server'
 
 export const metadata: Metadata = { title: 'New story' }
+export default async function NewStoryPage() {
+  const session = await requireStaff('/admin/stories/new')
+  if (!session.can('stories.edit')) {
+    return (
+      <Flash tone="error">Your role does not have permission to create stories.</Flash>
+    )
+  }
 
-export default function NewStoryPage() {
   return (
     <div>
       <Link

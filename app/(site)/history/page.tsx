@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Camera, GraduationCap, Laptop, Users } from 'lucide-react'
 import { CtaBand } from '@/components/site/cta-band'
@@ -8,15 +9,19 @@ import { HistoryPeople } from '@/components/site/history-people'
 import { PageHero } from '@/components/site/page-hero'
 import { PhotoGrid, type PhotoGridItem } from '@/components/site/photo-grid'
 import { historyChapters } from '@/lib/history'
-import { pageMetadata } from '@/lib/metadata'
+import { getPublishedMilestones, getSiteContent } from '@/lib/cms/public'
+import { managedPageMetadata } from '@/lib/metadata'
 import { site } from '@/lib/site'
 
-export const metadata = pageMetadata({
-  title: 'Our History',
-  description:
-    "The history of Mathare Community Centre Library: founded in Mathare, Nairobi in 2018 by John Wesonga Mang'eni as A Glimmer of Hope, and expanded into an educational and cultural centre in 2021.",
-  path: '/history',
-})
+export async function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'history',
+    title: 'Our History',
+    description:
+      "The history of Mathare Community Centre Library: founded in Mathare, Nairobi in 2018 by John Wesonga Mang'eni as A Glimmer of Hope, and expanded into an educational and cultural centre in 2021.",
+    path: '/history',
+  })
+}
 
 const chapter = (id: string) => {
   const entry = historyChapters.find((item) => item.id === id)
@@ -125,13 +130,20 @@ const todayFigures = [
   { value: '790+', label: 'Library visits every month' },
 ]
 
-export default function HistoryPage() {
+export default async function HistoryPage() {
+  const [historyPage, milestones] = await Promise.all([
+    getSiteContent<{ hero_lede: string }>('history.page'),
+    getPublishedMilestones(),
+  ])
+  const defaultLede =
+    'Mathare Community Centre Library was founded in 2018 in Mathare, Nairobi, as A Glimmer of Hope. This is the documented story of how it began, grew and became an educational and cultural centre for its community.'
+
   return (
     <main>
       <PageHero
         eyebrow="Our History"
         title="From A Glimmer of Hope to a centre of learning."
-        lede="Mathare Community Centre Library was founded in 2018 in Mathare, Nairobi, as A Glimmer of Hope. This is the documented story of how it began, grew and became an educational and cultural centre for its community."
+        lede={historyPage.hero_lede || defaultLede}
         breadcrumbs={[{ label: 'Our History' }]}
       />
 
@@ -334,6 +346,57 @@ export default function HistoryPage() {
           <HistoryPeople />
         </HistoryChapter>
       </div>
+
+      {milestones.length > 0 && (
+        <section aria-labelledby="history-milestones-title" className="border-t border-line bg-white">
+          <div className="container py-12 sm:py-16">
+            <p className="eyebrow">Milestones</p>
+            <h2
+              id="history-milestones-title"
+              className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+            >
+              Moments that shaped the library.
+            </h2>
+            <ol className="mt-10 grid gap-6">
+              {milestones.map((milestone) => (
+                <li
+                  key={milestone.id}
+                  className="grid gap-5 rounded-2xl border border-line bg-cream p-6 sm:grid-cols-[180px_1fr] sm:items-start"
+                >
+                  <div>
+                    <p className="font-serif text-2xl font-bold text-terracotta-dark">
+                      {milestone.period}
+                    </p>
+                    {milestone.is_featured && (
+                      <span className="pill-label mt-2">Key moment</span>
+                    )}
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+                    <div>
+                      <h3 className="font-serif text-xl font-bold leading-snug text-forest-deep">
+                        {milestone.title}
+                      </h3>
+                      <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">
+                        {milestone.description}
+                      </p>
+                    </div>
+                    {milestone.image_url && (
+                      <Image
+                        src={milestone.image_url}
+                        alt={milestone.image_alt ?? milestone.title}
+                        width={360}
+                        height={240}
+                        sizes="(min-width: 640px) 220px, 100vw"
+                        className="h-auto w-full rounded-xl border border-line object-cover sm:w-52"
+                      />
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
 
       <CtaBand
         eyebrow="Be part of the next chapter"

@@ -1,19 +1,50 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Newspaper } from 'lucide-react'
+import { ArrowRight, CalendarDays, MapPin, Newspaper } from 'lucide-react'
 import { PageHero } from '@/components/site/page-hero'
 import { StoryCard } from '@/components/site/story-card'
 import { getStories } from '@/lib/content'
-import { pageMetadata } from '@/lib/metadata'
+import { getPublishedAnnouncements, getPublishedEvents } from '@/lib/cms/public'
+import { formatDate } from '@/lib/format'
+import { managedPageMetadata } from '@/lib/metadata'
 
-export const metadata = pageMetadata({
-  title: 'News & Updates',
-  description:
-    'News, announcements and updates from Mathare Community Centre Library in Mathare, Nairobi.',
-  path: '/news',
-})
+export function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'news',
+    title: 'News & Updates',
+    description:
+      'News, announcements and updates from Mathare Community Centre Library in Mathare, Nairobi.',
+    path: '/news',
+  })
+}
+
+function eventDateTime(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 export default async function NewsPage() {
-  const stories = await getStories()
+  const [stories, announcements, events] = await Promise.all([
+    getStories(),
+    getPublishedAnnouncements(6),
+    getPublishedEvents(6),
+  ])
+
+  const now = Date.now()
+  const upcomingEvents = events
+    .filter((event) => event.status === 'published' && new Date(event.starts_at).getTime() >= now)
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
+  const pastEvents = events.filter(
+    (event) => event.status === 'completed' || new Date(event.starts_at).getTime() < now,
+  )
 
   return (
     <main>
@@ -99,6 +130,134 @@ export default async function NewsPage() {
           </div>
         )}
       </section>
+
+      {announcements.length > 0 && (
+        <section aria-labelledby="news-announcements-title" className="border-y border-line bg-white">
+          <div className="container py-16 sm:py-20">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Announcements</p>
+              <h2
+                id="news-announcements-title"
+                className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+              >
+                Community announcements.
+              </h2>
+            </div>
+            <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {announcements.map((announcement) => (
+                <li
+                  key={announcement.id}
+                  className="flex flex-col overflow-hidden rounded-xl border border-line bg-cream"
+                >
+                  {announcement.image_url && (
+                    <Image
+                      src={announcement.image_url}
+                      alt=""
+                      width={640}
+                      height={360}
+                      sizes="(min-width: 1024px) 33vw, 100vw"
+                      className="h-44 w-full object-cover"
+                    />
+                  )}
+                  <div className="flex flex-1 flex-col p-6">
+                    <p className="text-xs font-semibold text-ink-soft">
+                      {announcement.published_at ? formatDate(announcement.published_at) : 'Announcement'}
+                    </p>
+                    <h3 className="mt-1.5 font-serif text-xl font-bold leading-snug text-forest-deep">
+                      {announcement.title}
+                    </h3>
+                    <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">
+                      {announcement.content}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {(upcomingEvents.length > 0 || pastEvents.length > 0) && (
+        <section aria-labelledby="news-events-title" className="container py-16 sm:py-20">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Events</p>
+            <h2
+              id="news-events-title"
+              className="mt-4 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl"
+            >
+              What&apos;s happening at the library.
+            </h2>
+          </div>
+
+          {upcomingEvents.length > 0 && (
+            <div className="mt-10">
+              <h3 className="font-serif text-2xl font-bold text-forest-deep">Upcoming events</h3>
+              <ul className="mt-5 grid gap-5 md:grid-cols-2">
+                {upcomingEvents.map((event) => (
+                  <li
+                    key={event.id}
+                    className="grid gap-4 overflow-hidden rounded-xl border border-line bg-white sm:grid-cols-[180px_1fr]"
+                  >
+                    {event.image_url ? (
+                      <Image
+                        src={event.image_url}
+                        alt={`Poster for ${event.title}`}
+                        width={400}
+                        height={400}
+                        sizes="180px"
+                        className="h-full min-h-40 w-full object-cover"
+                      />
+                    ) : (
+                      <div className="grid min-h-40 place-items-center bg-cream-deep text-forest">
+                        <CalendarDays size={28} aria-hidden="true" />
+                      </div>
+                    )}
+                    <div className="p-5 sm:pl-1">
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-terracotta-dark">
+                        {eventDateTime(event.starts_at)}
+                      </p>
+                      <h4 className="mt-1.5 font-serif text-xl font-bold leading-snug text-forest-deep">
+                        {event.title}
+                      </h4>
+                      {event.location && (
+                        <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-soft">
+                          <MapPin size={14} aria-hidden="true" />
+                          {event.location}
+                        </p>
+                      )}
+                      {(event.excerpt || event.description) && (
+                        <p className="mt-2 line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-ink-soft">
+                          {event.excerpt || event.description}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {pastEvents.length > 0 && (
+            <div className="mt-12">
+              <h3 className="font-serif text-2xl font-bold text-forest-deep">Past events</h3>
+              <ul className="mt-5 grid gap-3">
+                {pastEvents.map((event) => (
+                  <li
+                    key={event.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-xl border border-line bg-cream px-5 py-3.5"
+                  >
+                    <span className="font-semibold text-forest-deep">{event.title}</span>
+                    <span className="text-sm text-ink-soft">
+                      {eventDateTime(event.starts_at)}
+                      {event.location ? ` · ${event.location}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
     </main>
   )
 }

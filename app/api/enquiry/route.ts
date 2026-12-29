@@ -1,8 +1,67 @@
 import { NextResponse } from 'next/server'
-import { enquirySchema, topicDetails } from '@/lib/enquiry'
+import { enquirySchema, topicDetails, type EnquiryInput } from '@/lib/enquiry'
 import { site } from '@/lib/site'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'
+
+const ENQUIRY_CATEGORY_BY_TOPIC: Record<string, string> = {
+  general: 'General',
+  visit: 'Visits and Tours',
+  programmes: 'Educational Programmes',
+  volunteer: 'Volunteering',
+  partnership: 'Partnerships',
+  donation: 'Donations',
+  books: 'Donations',
+  'student-hub': 'Educational Programmes',
+}
+
+/**
+ * Saves the enquiry to the administrator dashboard inbox. Returns true when the
+ * message was stored so the response can succeed even if email delivery fails.
+ */
+async function storeEnquiry(data: EnquiryInput): Promise<boolean> {
+  const admin = createAdminClient()
+  if (!admin) return false
+  const category = ENQUIRY_CATEGORY_BY_TOPIC[data.topic] ?? 'Other'
+  try {
+    const { error } = await admin.from('enquiries').insert({
+      name: data.name,
+      email: data.email,
+      phone: data.phone ?? null,
+      topic: data.topic,
+      category,
+      message: data.message,
+      status: 'new',
+    })
+    if (error) {
+      console.error('Could not store contact enquiry', error)
+      return false
+    }
+    await admin
+      .from('notifications')
+      .insert({
+        type: 'enquiry',
+        title: 'New contact enquiry',
+        message: `${data.name} sent a ${category.toLowerCase()} enquiry through the website.`,
+        link: '/admin/engagement/enquiries',
+      })
+      .then(() => undefined, () => undefined)
+    return true
+  } catch (error) {
+    console.error('Could not store contact enquiry', error)
+    return false
+  }
+}
+
+function savedWithoutEmail() {
+  return NextResponse.json({
+    ok: true,
+    delivered: false,
+    stored: true,
+    message: `Thank you — your message has been saved for the library team. If it is urgent, please call ${site.phone}.`,
+  })
+}
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000
 const RATE_LIMIT_MAX = 5
@@ -132,8 +191,11 @@ export async function POST(request: Request) {
     )
   }
 
+  const stored = await storeEnquiry(data)
+
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
+    if (stored) return savedWithoutEmail()
     return NextResponse.json(
       {
         ok: false,
@@ -180,6 +242,7 @@ export async function POST(request: Request) {
 
     if (!response.ok) {
       console.error('Enquiry email delivery failed', response.status, await response.text().catch(() => ''))
+      if (stored) return savedWithoutEmail()
       return NextResponse.json(
         {
           ok: false,
@@ -191,6 +254,7 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     console.error('Enquiry email request failed', error)
+    if (stored) return savedWithoutEmail()
     return NextResponse.json(
       {
         ok: false,

@@ -77,6 +77,14 @@ function requireAdmin() {
   return getAdminSession()
 }
 
+/**
+ * Administrators use their RLS-scoped client; other dashboard staff roles are
+ * authorised by the capability checks below and act through the service role.
+ */
+function storyClient(session: NonNullable<Awaited<ReturnType<typeof getAdminSession>>>) {
+  return session.isAdmin ? session.supabase : (createAdminClient() ?? session.supabase)
+}
+
 function revalidateStoryPages(slug?: string) {
   revalidatePath('/')
   revalidatePath('/stories')
@@ -97,10 +105,11 @@ export async function saveStory(
   formData: FormData,
 ): Promise<StoryFormState> {
   const session = await requireAdmin()
-  if (!session || !session.user || !session.isAdmin) {
-    return { status: 'error', message: 'Administrator access is required to save stories.' }
+  if (!session || !session.user || !session.can('stories.edit')) {
+    return { status: 'error', message: 'Your role does not have permission to save stories.' }
   }
-  const { supabase, user } = session
+  const { user } = session
+  const supabase = storyClient(session)
 
   const parsed = storySchema.safeParse({
     id: formString(formData, 'storyId') || undefined,
@@ -245,6 +254,8 @@ export async function saveStory(
   }
 
   const status = data.intent === 'published' ? 'published' : 'draft'
+  const rawCategoryId = formString(formData, 'categoryId').trim()
+  const categoryId = /^[0-9a-f-]{36}$/i.test(rawCategoryId) ? rawCategoryId : null
   const row = {
     title: data.title,
     full_name: data.fullName,
@@ -258,6 +269,7 @@ export async function saveStory(
     is_featured: false,
     show_on_homepage: data.showOnHomepage,
     status,
+    ...(formData.has('categoryId') ? { category_id: categoryId } : {}),
   }
 
   if (!existing) {
@@ -365,10 +377,10 @@ export async function saveStory(
 
 export async function deleteStory(formData: FormData) {
   const session = await requireAdmin()
-  if (!session || !session.user || !session.isAdmin) {
+  if (!session || !session.user || !session.can('stories.delete')) {
     redirect(`${LOGIN_PATH}?next=/admin/stories`)
   }
-  const { supabase } = session
+  const supabase = storyClient(session)
 
   const storyId = formString(formData, 'storyId')
   if (!/^[0-9a-f-]{36}$/i.test(storyId)) {
@@ -403,10 +415,11 @@ export async function deleteStory(formData: FormData) {
 
 export async function approveSubmission(formData: FormData) {
   const session = await requireAdmin()
-  if (!session || !session.user || !session.isAdmin) {
+  if (!session || !session.user || !session.can('submissions.review')) {
     redirect(`${LOGIN_PATH}?next=/admin/submissions`)
   }
-  const { supabase, user } = session
+  const { user } = session
+  const supabase = storyClient(session)
 
   const submissionId = formString(formData, 'submissionId')
   if (!/^[0-9a-f-]{36}$/i.test(submissionId)) {
@@ -519,10 +532,11 @@ export async function approveSubmission(formData: FormData) {
 
 export async function rejectSubmission(formData: FormData) {
   const session = await requireAdmin()
-  if (!session || !session.user || !session.isAdmin) {
+  if (!session || !session.user || !session.can('submissions.review')) {
     redirect(`${LOGIN_PATH}?next=/admin/submissions`)
   }
-  const { supabase, user } = session
+  const { user } = session
+  const supabase = storyClient(session)
 
   const submissionId = formString(formData, 'submissionId')
   if (!/^[0-9a-f-]{36}$/i.test(submissionId)) {

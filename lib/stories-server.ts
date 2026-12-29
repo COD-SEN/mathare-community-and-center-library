@@ -163,7 +163,7 @@ export async function getHomepageStories(limit = 3): Promise<StorySummary[]> {
       .select(SUMMARY_COLUMNS)
       .eq('status', 'published')
       .eq('show_on_homepage', true)
-      .order('is_featured', { ascending: false })
+      .order('homepage_order', { ascending: true })
       .order('publication_date', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(limit)

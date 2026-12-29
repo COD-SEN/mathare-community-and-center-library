@@ -1,5 +1,6 @@
 import { cms } from './cms'
 import type { GalleryCategory } from './photos'
+import { getManagedGallery, getPublishedProgrammes } from './cms/public'
 
 export const PROGRAMME_ICONS = ['BookOpen', 'Monitor', 'Trophy', 'Mic2'] as const
 export type ProgrammeIconName = (typeof PROGRAMME_ICONS)[number]
@@ -9,6 +10,8 @@ export type Programme = {
   title: string
   subtitle: string
   description?: string
+  objectives?: string[]
+  activities?: string[]
   image: string
   imageAlt?: string
   imagePosition?: string
@@ -38,6 +41,26 @@ export type GalleryItem = {
 }
 
 export async function getProgrammes(): Promise<Programme[]> {
+  // Programmes are managed in the administrator dashboard; the file-based CMS
+  // remains as a fallback when no programme rows exist yet.
+  const managed = await getPublishedProgrammes()
+  if (managed && managed.length > 0) {
+    return managed.map((programme) => ({
+      slug: programme.slug,
+      title: programme.title,
+      subtitle: programme.subtitle,
+      description: programme.description,
+      objectives: programme.objectives,
+      activities: programme.activities,
+      image: programme.image,
+      imageAlt: programme.imageAlt,
+      imagePosition: programme.imagePosition,
+      icon: (PROGRAMME_ICONS as readonly string[]).includes(programme.icon)
+        ? (programme.icon as ProgrammeIconName)
+        : 'BookOpen',
+    }))
+  }
+
   const entries = await cms.getEntries('programmes')
 
   return entries
@@ -89,6 +112,21 @@ export async function getStory(slug: string): Promise<Story | null> {
 }
 
 export async function getGalleryItems(): Promise<GalleryItem[]> {
+  // Gallery photographs are managed in the administrator media library; the
+  // file-based CMS remains as a fallback when the media library is empty.
+  const managed = await getManagedGallery()
+  if (managed && managed.length > 0) {
+    return managed.map((item) => ({
+      slug: item.slug,
+      title: item.title,
+      image: item.image,
+      caption: item.caption,
+      category: item.category as GalleryCategory,
+      featured: item.featured,
+      order: item.order,
+    }))
+  }
+
   const entries = await cms.getEntries('gallery')
 
   return entries

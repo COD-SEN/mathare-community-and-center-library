@@ -7,6 +7,13 @@ import {
   MAX_IMAGE_MB,
   STORY_IMAGES_BUCKET,
 } from '@/lib/stories'
+import {
+  isStaffRole,
+  resolveCapabilities,
+  type Capability,
+  type RoleOverrides,
+  type StaffRole,
+} from '@/lib/admin/roles'
 
 export const ADMIN_ROLES = ['admin', 'super_admin'] as const
 
@@ -16,13 +23,21 @@ export type AdminProfile = {
   email: string
   role: string
   accountStatus: string
+  username: string | null
+  mustChangePassword: boolean
 }
 
 export type AdminSession = {
   supabase: SupabaseClient
   user: User | null
   profile: AdminProfile | null
+  /** True only for active admin/super_admin accounts (matches is_library_admin()). */
   isAdmin: boolean
+  /** Active dashboard staff role, if the account has one. */
+  staffRole: StaffRole | null
+  /** Capabilities granted to the staff role (role defaults + saved overrides). */
+  capabilities: Capability[]
+  can: (capability: Capability) => boolean
 }
 
 /**
@@ -43,12 +58,20 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   }
 
   if (!user) {
-    return { supabase, user: null, profile: null, isAdmin: false }
+    return {
+      supabase,
+      user: null,
+      profile: null,
+      isAdmin: false,
+      staffRole: null,
+      capabilities: [],
+      can: () => false,
+    }
   }
 
   const { data } = await supabase
     .from('profiles')
-    .select('id, full_name, email, role, account_status')
+    .select('id, full_name, email, role, account_status, username, must_change_password')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -59,6 +82,8 @@ export async function getAdminSession(): Promise<AdminSession | null> {
         email: String(data.email ?? user.email ?? ''),
         role: String(data.role ?? 'student'),
         accountStatus: String(data.account_status ?? 'pending'),
+        username: data.username ? String(data.username) : null,
+        mustChangePassword: Boolean(data.must_change_password),
       }
     : null
 
@@ -68,7 +93,36 @@ export async function getAdminSession(): Promise<AdminSession | null> {
       profile.accountStatus === 'active',
   )
 
-  return { supabase, user, profile, isAdmin }
+  const staffRole: StaffRole | null =
+    profile && profile.accountStatus === 'active' && isStaffRole(profile.role) ? profile.role : null
+
+  let capabilities: Capability[] = []
+  if (staffRole) {
+    let overrides: RoleOverrides | null = null
+    try {
+      const { data: saved } = await supabase
+        .from('site_content')
+        .select('value')
+        .eq('key', 'roles.permissions')
+        .maybeSingle()
+      if (saved?.value && typeof saved.value === 'object') {
+        overrides = saved.value as RoleOverrides
+      }
+    } catch {
+      overrides = null
+    }
+    capabilities = resolveCapabilities(staffRole, overrides)
+  }
+
+  return {
+    supabase,
+    user,
+    profile,
+    isAdmin,
+    staffRole,
+    capabilities,
+    can: (capability: Capability) => capabilities.includes(capability),
+  }
 }
 
 export type DetectedImage = { mime: string; ext: string }

@@ -1,22 +1,24 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, BookOpen, PenLine } from 'lucide-react'
 import { CtaBand } from '@/components/site/cta-band'
 import { PageHero } from '@/components/site/page-hero'
 import { FeaturedStory } from '@/components/stories/featured-story'
 import { StoryCard } from '@/components/stories/story-card'
-import { pageMetadata } from '@/lib/metadata'
+import { managedPageMetadata } from '@/lib/metadata'
 import { relationshipOptions } from '@/lib/stories'
 import { getFeaturedPublishedStory, getPublishedStorySummaries } from '@/lib/stories-server'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = pageMetadata({
-  title: 'Our Stories',
-  description:
-    'Personal stories from the students, alumni, volunteers, educators, neighbours and friends whose lives are part of Mathare Community Centre Library in Mathare, Nairobi.',
-  path: '/stories',
-})
+export function generateMetadata() {
+  return managedPageMetadata({
+    seoKey: 'stories',
+    title: 'Our Stories',
+    description:
+      'Personal stories from the students, alumni, volunteers, educators, neighbours and friends whose lives are part of Mathare Community Centre Library in Mathare, Nairobi.',
+    path: '/stories',
+  })
+}
 
 export default async function OurStoriesPage() {
   const [summaries, featured] = await Promise.all([

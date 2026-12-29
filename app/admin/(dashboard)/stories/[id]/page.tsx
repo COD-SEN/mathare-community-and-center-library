@@ -3,11 +3,13 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft, CircleCheck, ExternalLink, Info, Trash2 } from 'lucide-react'
 import { deleteStory } from '@/app/admin/actions'
+import { setStoryCategoryAction } from '@/app/admin/(dashboard)/actions/stories'
+import { AutoSubmitSelect } from '@/components/admin/auto-submit-select'
 import { ConfirmSubmit } from '@/components/admin/confirm-submit'
+import { Flash } from '@/components/admin/ui'
 import { StoryEditor } from '@/components/admin/story-editor'
-import { getAdminSession } from '@/lib/admin'
 import type { EditorStory } from '@/lib/admin-types'
-import { ADMIN_HOME_PATH, LOGIN_PATH } from '@/lib/auth/paths'
+import { requireStaff, serviceClient } from '@/lib/admin/server'
 import { formatDate } from '@/lib/format'
 import { isRelationshipKey, type RelationshipKey } from '@/lib/stories'
 
@@ -34,26 +36,28 @@ export default async function EditStoryPage({ params, searchParams }: EditStoryP
 
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
 
-  const session = await getAdminSession()
-  if (!session || !session.user) {
-    redirect(`${LOGIN_PATH}?next=/admin/stories/${id}`)
-  }
-  if (!session.isAdmin) {
-    redirect(ADMIN_HOME_PATH)
-  }
+  const session = await requireStaff(`/admin/stories/${id}`)
+  if (!session.can('stories.edit')) redirect('/admin/stories')
 
-  const { data: row, error } = await session.supabase
-    .from('stories')
-    .select(
-      'id, slug, title, full_name, relationship_key, relationship, excerpt, body, cover_image_url, cover_image_alt, publication_date, is_featured, show_on_homepage, status, updated_at, story_photos ( id, image_url, caption, alt_text, sort_order )',
-    )
-    .eq('id', id)
-    .maybeSingle()
+  const client = serviceClient() ?? session.supabase
+
+  const [{ data: row, error }, categoriesResult] = await Promise.all([
+    client
+      .from('stories')
+      .select(
+        'id, slug, title, full_name, relationship_key, relationship, excerpt, body, cover_image_url, cover_image_alt, publication_date, is_featured, show_on_homepage, status, updated_at, category_id, story_photos ( id, image_url, caption, alt_text, sort_order )',
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    client.from('story_categories').select('id, name').order('sort_order', { ascending: true }),
+  ])
 
   if (error || !row) {
     if (error) console.error('Could not load story for editing', error)
     notFound()
   }
+
+  const categories = categoriesResult.data ?? []
 
   const photoRows = ((row.story_photos ?? []) as PhotoRow[])
     .slice()
@@ -167,6 +171,29 @@ export default async function EditStoryPage({ params, searchParams }: EditStoryP
           Stories.
         </p>
       )}
+
+      <div className="mt-6 flex flex-wrap items-end gap-4 rounded-xl border border-line bg-white p-4">
+        <form action={setStoryCategoryAction} className="min-w-56">
+          <label htmlFor="story-category" className="admin-label">
+            Story category
+          </label>
+          <input type="hidden" name="id" value={story.id} />
+          <input type="hidden" name="returnTo" value={`/admin/stories/${story.id}`} />
+          <AutoSubmitSelect
+            name="categoryId"
+            label="Story category"
+            defaultValue={String((row as { category_id?: string | null }).category_id ?? '')}
+            options={[
+              { value: '', label: 'Uncategorised' },
+              ...categories.map((category) => ({ value: String(category.id), label: String(category.name) })),
+            ]}
+          />
+        </form>
+        <p className="text-xs leading-relaxed text-ink-soft">
+          Categories are managed under Stories › Categories and group the story on the Our Stories
+          page. Changing the category saves immediately.
+        </p>
+      </div>
 
       <div className="mt-8">
         <StoryEditor key={story.updatedAt} story={story} />

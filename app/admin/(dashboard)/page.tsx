@@ -1,247 +1,307 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { ArrowRight, FileText, Globe, Inbox, PenLine, Plus, Star } from 'lucide-react'
-import { getAdminSession } from '@/lib/admin'
-import { LOGIN_PATH } from '@/lib/auth/paths'
-import { formatDate } from '@/lib/format'
+import {
+  Activity,
+  Archive,
+  CalendarDays,
+  FileText,
+  GraduationCap,
+  Image,
+  Inbox,
+  Mail,
+  Megaphone,
+  PenLine,
+  Plus,
+  Star,
+  UploadCloud,
+} from 'lucide-react'
+import { PageHeader, StatCard, Card, EmptyState, Badge, Flash, TextLink, formatDateTime } from '@/components/admin/ui'
+import { requireStaff } from '@/lib/admin/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export const metadata: Metadata = { title: 'Overview' }
 
-type StatCardProps = {
-  icon: typeof FileText
-  label: string
-  value: number | string
-  hint?: string
+type OverviewProps = { searchParams: Promise<{ denied?: string; welcome?: string }> }
+
+function countOf(result: { count: number | null; error: unknown }) {
+  if (result.error) console.error('Overview count failed', result.error)
+  return result.count ?? 0
 }
 
-function StatCard({ icon: Icon, label, value, hint }: StatCardProps) {
-  return (
-    <div className="rounded-2xl border border-line bg-white p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{label}</p>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cream text-forest">
-          <Icon size={17} aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-4 font-serif text-4xl font-bold leading-none text-forest-deep">{value}</p>
-      {hint && <p className="mt-2 text-sm leading-relaxed text-ink-soft">{hint}</p>}
-    </div>
-  )
-}
+export default async function AdminOverviewPage({ searchParams }: OverviewProps) {
+  const params = await searchParams
+  const session = await requireStaff('/admin')
+  const client = createAdminClient() ?? session.supabase
 
-export default async function AdminOverviewPage() {
-  const session = await getAdminSession()
-  if (!session || !session.user) {
-    redirect(`${LOGIN_PATH}?next=/admin`)
-  }
-  // The dashboard layout renders the access notice for signed-in non-admins.
-  if (!session.isAdmin) return null
-  const { supabase } = session
+  const nowIso = new Date().toISOString()
 
-  const [storiesResult, submissionsResult, pendingResult] = await Promise.all([
-    supabase
+  const [
+    publishedStories,
+    pendingSubmissions,
+    draftStories,
+    archivedStories,
+    photographs,
+    publishedProgrammes,
+    upcomingEvents,
+    unreadEnquiries,
+    recentStories,
+    pendingList,
+    activity,
+    notifications,
+  ] = await Promise.all([
+    client.from('stories').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+    client.from('story_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    client.from('stories').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
+    client.from('stories').select('id', { count: 'exact', head: true }).eq('status', 'archived'),
+    client.from('media_assets').select('id', { count: 'exact', head: true }),
+    client.from('programmes').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+    client
+      .from('events')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'published')
+      .gte('starts_at', nowIso),
+    client.from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    client
       .from('stories')
-      .select('id, title, status, is_featured, show_on_homepage, publication_date, updated_at')
-      .order('updated_at', { ascending: false }),
-    supabase.from('story_submissions').select('id, status'),
-    supabase
+      .select('id, title, full_name, status, is_featured, publication_date, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(6),
+    client
       .from('story_submissions')
       .select('id, full_name, title, created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
       .limit(5),
+    client
+      .from('admin_audit_logs')
+      .select('id, action, entity_type, created_at, actor_id, metadata')
+      .order('created_at', { ascending: false })
+      .limit(7),
+    client
+      .from('notifications')
+      .select('id, title, message, link, is_read, created_at')
+      .order('created_at', { ascending: false })
+      .limit(5),
   ])
 
-  if (storiesResult.error) console.error('Could not load stories for overview', storiesResult.error)
-  if (submissionsResult.error) {
-    console.error('Could not load submissions for overview', submissionsResult.error)
+  const stories = recentStories.data ?? []
+  const pending = pendingList.data ?? []
+  const activityRows = activity.data ?? []
+  const notificationRows = notifications.data ?? []
+
+  // Resolve actor names for the activity list.
+  const actorIds = Array.from(new Set(activityRows.map((row) => row.actor_id).filter(Boolean))) as string[]
+  const actorNames = new Map<string, string>()
+  if (actorIds.length > 0) {
+    const { data: profiles } = await client.from('profiles').select('id, full_name, username').in('id', actorIds)
+    for (const profile of profiles ?? []) {
+      actorNames.set(String(profile.id), String(profile.full_name || profile.username || 'Administrator'))
+    }
   }
 
-  const stories = storiesResult.data ?? []
-  const submissions = submissionsResult.data ?? []
-  const recentPending = pendingResult.data ?? []
-
-  const published = stories.filter((story) => story.status === 'published')
-  const drafts = stories.filter((story) => story.status === 'draft')
-  const featured = published.find((story) => story.is_featured)
-  const onHomepage = published.filter((story) => story.show_on_homepage)
-  const pendingCount = submissions.filter((submission) => submission.status === 'pending').length
+  const quickActions = [
+    { href: '/admin/stories/new', label: 'Add a story', icon: Plus, capability: 'stories.edit' as const },
+    { href: '/admin/media/upload', label: 'Upload photographs', icon: UploadCloud, capability: 'media.manage' as const },
+    { href: '/admin/submissions', label: 'Review submissions', icon: Inbox, capability: 'submissions.view' as const },
+    { href: '/admin/community/events', label: 'Add an event', icon: CalendarDays, capability: 'community.manage' as const },
+    { href: '/admin/content/programmes', label: 'Manage programmes', icon: GraduationCap, capability: 'content.manage' as const },
+    { href: '/admin/homepage/hero-slideshow', label: 'Edit homepage', icon: FileText, capability: 'homepage.manage' as const },
+  ].filter((action) => session.can(action.capability))
 
   return (
-    <div className="grid gap-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow">Administrator dashboard</p>
-          <h1 className="mt-3 font-serif text-3xl font-bold leading-tight text-forest-deep sm:text-4xl">
-            Our Stories
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            Write and feature community stories, review stories submitted by visitors, and decide
-            what appears in the homepage Our Stories section.
-          </p>
-        </div>
-        <Link href="/admin/stories/new" className="btn btn-primary shrink-0">
-          <Plus size={16} aria-hidden="true" />
-          New story
-        </Link>
-      </header>
+    <>
+      <PageHeader
+        eyebrow="Dashboard"
+        title={`Welcome back, ${session.profile.fullName || 'Administrator'}`}
+        description="A live overview of the library website — stories, submissions, media, programmes, events and enquiries, read directly from the database."
+        actions={
+          session.can('stories.edit') ? (
+            <Link href="/admin/stories/new" className="admin-btn admin-btn-primary">
+              <Plus size={16} aria-hidden="true" />
+              Add story
+            </Link>
+          ) : null
+        }
+      />
+
+      {params.denied === '1' && (
+        <Flash tone="error">Your account does not have permission to open that section.</Flash>
+      )}
 
       <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={FileText} label="Published stories" value={published.length} />
-        <StatCard icon={PenLine} label="Drafts" value={drafts.length} />
-        <StatCard
-          icon={Inbox}
-          label="Awaiting review"
-          value={pendingCount}
-          hint={pendingCount > 0 ? 'Visitor submissions waiting in the inbox.' : undefined}
-        />
-        <StatCard
-          icon={Globe}
-          label="On the homepage"
-          value={onHomepage.length}
-          hint={
-            featured
-              ? `Featured story: ${featured.title}`
-              : 'No story is featured at the top of Our Stories yet.'
-          }
-        />
+        <StatCard label="Published stories" value={countOf(publishedStories)} icon={FileText} href="/admin/stories?status=published" />
+        <StatCard label="Pending submissions" value={countOf(pendingSubmissions)} icon={Inbox} tone="amber" href="/admin/submissions" />
+        <StatCard label="Draft stories" value={countOf(draftStories)} icon={PenLine} tone="amber" href="/admin/stories?status=draft" />
+        <StatCard label="Archived stories" value={countOf(archivedStories)} icon={Archive} href="/admin/stories?status=archived" />
+        <StatCard label="Uploaded photographs" value={countOf(photographs)} icon={Image} href="/admin/media" />
+        <StatCard label="Published programmes" value={countOf(publishedProgrammes)} icon={GraduationCap} href="/admin/content/programmes" />
+        <StatCard label="Upcoming events" value={countOf(upcomingEvents)} icon={CalendarDays} href="/admin/community/events" />
+        <StatCard label="Unread enquiries" value={countOf(unreadEnquiries)} icon={Mail} tone="red" href="/admin/engagement/enquiries?status=new" />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section
-          aria-labelledby="overview-stories-heading"
-          className="rounded-2xl border border-line bg-white p-5 sm:p-6"
-        >
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="eyebrow">Stories</p>
-              <h2
-                id="overview-stories-heading"
-                className="mt-3 font-serif text-2xl font-bold text-forest-deep"
-              >
-                Recent stories
-              </h2>
-            </div>
-            <Link href="/admin/stories" className="link-arrow shrink-0 text-sm">
-              Manage
-              <ArrowRight size={15} aria-hidden="true" />
+      {quickActions.length > 0 && (
+        <section aria-label="Quick actions" className="mt-6 flex flex-wrap gap-2">
+          {quickActions.map((action) => (
+            <Link key={action.href} href={action.href} className="admin-btn admin-btn-outline admin-btn-sm">
+              <action.icon size={15} aria-hidden="true" />
+              {action.label}
             </Link>
-          </div>
+          ))}
+        </section>
+      )}
 
+      <div className="mt-6 grid gap-5 xl:grid-cols-3">
+        <Card
+          className="xl:col-span-2"
+          title="Recently published stories"
+          subtitle="Latest changes to Our Stories"
+          flush
+          actions={<TextLink href="/admin/stories">All stories</TextLink>}
+        >
           {stories.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-dashed border-line bg-cream p-5">
-              <p className="flex items-center gap-2 font-serif text-lg font-bold text-forest-deep">
-                <Star size={17} aria-hidden="true" className="text-terracotta-dark" />
-                Start with the inaugural story
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                Add your own story — your photograph, your words and your connection to the
-                library. You decide whether to feature it on Our Stories and whether it appears on
-                the homepage.
-              </p>
-              <Link href="/admin/stories/new" className="btn btn-primary btn-sm mt-4">
-                <Plus size={15} aria-hidden="true" />
-                Add the first story
-              </Link>
-            </div>
+            <EmptyState
+              icon={FileText}
+              title="No stories yet"
+              action={
+                session.can('stories.edit') ? (
+                  <Link href="/admin/stories/new" className="admin-btn admin-btn-primary admin-btn-sm">
+                    <Plus size={15} aria-hidden="true" />
+                    Add the first story
+                  </Link>
+                ) : undefined
+              }
+            >
+              Community stories you publish will appear here.
+            </EmptyState>
           ) : (
-            <>
-              <ul className="mt-4 grid gap-2">
-                {stories.slice(0, 5).map((story) => (
-                  <li key={story.id}>
-                    <Link
-                      href={`/admin/stories/${story.id}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-cream px-4 py-3 transition-colors hover:border-forest-mid"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-forest-deep">
-                          {story.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-ink-soft">
-                          {story.status === 'published'
-                            ? `Published ${formatDate(story.publication_date)}`
-                            : 'Draft'}
-                          {story.is_featured ? ' · Featured' : ''}
-                          {story.show_on_homepage ? ' · Homepage' : ''}
-                        </span>
+            <ul className="divide-y divide-[var(--admin-border)]">
+              {stories.map((story) => (
+                <li key={String(story.id)}>
+                  <Link
+                    href={`/admin/stories/${story.id}`}
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#fafcfb]"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[var(--admin-ink)]">
+                        {story.title}
                       </span>
-                      <ArrowRight
-                        size={15}
-                        aria-hidden="true"
-                        className="shrink-0 text-forest-mid"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/admin/stories/new" className="btn btn-outline btn-sm mt-4">
-                <Plus size={15} aria-hidden="true" />
-                Add a story
-              </Link>
-            </>
+                      <span className="mt-0.5 block text-xs text-[var(--admin-muted)]">
+                        {story.full_name} · Updated {formatDateTime(story.updated_at)}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      {story.is_featured && <Star size={14} aria-label="Featured" className="text-[var(--admin-amber)]" />}
+                      <Badge tone={String(story.status)}>{String(story.status)}</Badge>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
-        </section>
+        </Card>
 
-        <section
-          aria-labelledby="overview-submissions-heading"
-          className="rounded-2xl border border-line bg-white p-5 sm:p-6"
+        <Card
+          title="Notifications"
+          subtitle="Recent administrator alerts"
+          flush
+          actions={<TextLink href="/admin/administration/notifications">All</TextLink>}
         >
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="eyebrow">Submission inbox</p>
-              <h2
-                id="overview-submissions-heading"
-                className="mt-3 font-serif text-2xl font-bold text-forest-deep"
-              >
-                Waiting for review
-              </h2>
-            </div>
-            <Link href="/admin/submissions" className="link-arrow shrink-0 text-sm">
-              Open inbox
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-
-          {recentPending.length === 0 ? (
-            <p className="mt-5 rounded-xl border border-dashed border-line bg-cream p-5 text-sm leading-relaxed text-ink-soft">
-              No stories are waiting for review. When a visitor shares their story on the website,
-              it will appear here for approval before it is published.
-            </p>
+          {notificationRows.length === 0 ? (
+            <EmptyState icon={Megaphone} title="Nothing new">
+              New submissions, enquiries and system alerts will show up here.
+            </EmptyState>
           ) : (
-            <>
-              <ul className="mt-4 grid gap-2">
-                {recentPending.map((submission) => (
-                  <li key={submission.id}>
-                    <Link
-                      href="/admin/submissions"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-cream px-4 py-3 transition-colors hover:border-forest-mid"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-forest-deep">
-                          {submission.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-ink-soft">
-                          {submission.full_name} · Received{' '}
-                          {formatDate(String(submission.created_at).slice(0, 10))}
-                        </span>
-                      </span>
-                      <ArrowRight
-                        size={15}
-                        aria-hidden="true"
-                        className="shrink-0 text-forest-mid"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/admin/submissions" className="btn btn-primary btn-sm mt-4">
-                Review {pendingCount} submission{pendingCount === 1 ? '' : 's'}
-              </Link>
-            </>
+            <ul className="divide-y divide-[var(--admin-border)]">
+              {notificationRows.map((notification) => (
+                <li key={String(notification.id)} className="px-5 py-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-semibold text-[var(--admin-ink)]">{notification.title}</p>
+                    {!notification.is_read && (
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[var(--admin-danger)]" aria-hidden="true" />
+                    )}
+                  </div>
+                  {notification.message && (
+                    <p className="mt-0.5 text-xs leading-relaxed text-[var(--admin-muted)]">
+                      {notification.message}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[11px] text-[var(--admin-faint)]">
+                    {formatDateTime(notification.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
-        </section>
+        </Card>
       </div>
-    </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+        <Card
+          title="Latest submissions awaiting review"
+          subtitle="Community stories shared through the website"
+          flush
+          actions={<TextLink href="/admin/submissions">Open inbox</TextLink>}
+        >
+          {pending.length === 0 ? (
+            <EmptyState icon={Inbox} title="No submissions waiting">
+              When a visitor shares their story, it will appear here for review.
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-[var(--admin-border)]">
+              {pending.map((submission) => (
+                <li key={String(submission.id)}>
+                  <Link
+                    href="/admin/submissions"
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#fafcfb]"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[var(--admin-ink)]">
+                        {submission.title}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[var(--admin-muted)]">
+                        {submission.full_name} · {formatDateTime(submission.created_at)}
+                      </span>
+                    </span>
+                    <Badge tone="amber">Pending</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card
+          title="Recent administrative activity"
+          subtitle="Every dashboard action is recorded"
+          flush
+          actions={<TextLink href="/admin/administration/activity-logs">Full log</TextLink>}
+        >
+          {activityRows.length === 0 ? (
+            <EmptyState icon={Activity} title="No activity recorded yet">
+              Changes made in the dashboard will be logged here.
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-[var(--admin-border)]">
+              {activityRows.map((entry) => (
+                <li key={String(entry.id)} className="flex items-start justify-between gap-3 px-5 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--admin-ink)]">
+                      {String(entry.action).replace(/_/g, ' ')}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
+                      {entry.actor_id ? actorNames.get(String(entry.actor_id)) ?? 'Administrator' : 'System'} ·{' '}
+                      {String(entry.entity_type).replace(/_/g, ' ')}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[11px] text-[var(--admin-faint)]">
+                    {formatDateTime(entry.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </>
   )
 }
