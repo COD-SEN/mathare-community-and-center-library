@@ -112,4 +112,12 @@ export const ACCEPTED_IMAGE_TYPES = [
 
 export const IMAGE_ACCEPT_ATTRIBUTE = ACCEPTED_IMAGE_TYPES.join(',')
 
+/** File extension used for each accepted photograph type. */
+export const IMAGE_MIME_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+}
+
 export const MAX_IMAGE_MB = Math.round(MAX_IMAGE_BYTES / (1024 * 1024))

@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server'
-import { detectImageType, validateImageFile } from '@/lib/admin'
 import { storySubmissionSchema } from '@/lib/stories-submission'
-import { normaliseLineBreaks, STORY_SUBMISSIONS_BUCKET } from '@/lib/stories'
+import {
+  ACCEPTED_IMAGE_TYPES,
+  IMAGE_MIME_EXTENSIONS,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_MB,
+  normaliseLineBreaks,
+  STORY_SUBMISSIONS_BUCKET,
+} from '@/lib/stories'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { createClient } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
+
+const SUBMISSION_PHOTO_PATH = /^incoming\/[0-9a-f-]{36}\.(jpg|png|webp|avif)$/
 
 const RATE_LIMIT_WINDOW_MS = 30 * 60 * 1000
 const RATE_LIMIT_MAX = 4
@@ -70,16 +78,18 @@ export async function POST(request: Request) {
   }
 
   const contentType = request.headers.get('content-type') ?? ''
-  if (!contentType.includes('multipart/form-data')) {
+  if (!contentType.includes('application/json')) {
     return NextResponse.json(
       { ok: false, code: 'bad_request', message: 'Please submit the form from the Share your story page.' },
       { status: 415 },
     )
   }
 
-  let formData: FormData
+  let payload: Record<string, unknown>
   try {
-    formData = await request.formData()
+    const body: unknown = await request.json()
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Not an object')
+    payload = body as Record<string, unknown>
   } catch {
     return NextResponse.json(
       { ok: false, code: 'bad_request', message: 'Please check the form and try again.' },
@@ -87,17 +97,19 @@ export async function POST(request: Request) {
     )
   }
 
-  const startedAtRaw = Number(formData.get('startedAt'))
+  const field = (key: string) => (typeof payload[key] === 'string' ? (payload[key] as string) : '')
+  const startedAtRaw = Number(payload.startedAt)
   const parsed = storySubmissionSchema.safeParse({
-    fullName: String(formData.get('fullName') ?? ''),
-    email: String(formData.get('email') ?? '').trim().toLowerCase(),
-    relationshipKey: String(formData.get('relationshipKey') ?? ''),
-    relationship: String(formData.get('relationship') ?? ''),
-    title: String(formData.get('title') ?? ''),
-    excerpt: String(formData.get('excerpt') ?? ''),
-    body: String(formData.get('body') ?? ''),
-    permission: formData.get('permission') === 'on' || formData.get('permission') === 'true',
-    website: String(formData.get('website') ?? ''),
+    fullName: field('fullName'),
+    email: field('email').trim().toLowerCase(),
+    relationshipKey: field('relationshipKey'),
+    relationship: field('relationship'),
+    title: field('title'),
+    excerpt: field('excerpt'),
+    body: field('body'),
+    permission:
+      payload.permission === true || payload.permission === 'true' || payload.permission === 'on',
+    website: field('website'),
     startedAt: Number.isFinite(startedAtRaw) ? startedAtRaw : undefined,
   })
 
@@ -164,31 +176,30 @@ export async function POST(request: Request) {
     )
   }
 
-  const photoEntry = formData.get('photo')
-  const photo =
-    photoEntry && typeof photoEntry === 'object' && 'arrayBuffer' in photoEntry && 'size' in photoEntry
-      ? (photoEntry as File)
-      : null
-
-  let photoPath: string | null = null
+  // The photograph was uploaded straight to the private submissions bucket with
+  // a signed upload URL; confirm the stored object before linking it.
+  const requestedPhotoPath = field('photoPath')
   const admin = createAdminClient()
+  let photoPath: string | null = null
 
-  if (photo && photo.size > 0) {
-    const photoError = await validateImageFile(photo)
-    if (photoError) {
-      return NextResponse.json(
+  if (requestedPhotoPath) {
+    const photoFieldError = (
+      message = 'Your photograph did not finish uploading. Please choose it again and resend your story.',
+    ) =>
+      NextResponse.json(
         {
           ok: false,
           code: 'invalid',
           message: 'Please check the highlighted fields and try again.',
-          fieldErrors: { photo: photoError },
+          fieldErrors: { photo: message },
         },
         { status: 400 },
       )
-    }
 
-    const detected = await detectImageType(photo)
-    if (!detected || !admin) {
+    if (!SUBMISSION_PHOTO_PATH.test(requestedPhotoPath)) {
+      return photoFieldError('Please choose a JPG, PNG, WebP or AVIF photograph.')
+    }
+    if (!admin) {
       return NextResponse.json(
         {
           ok: false,
@@ -199,28 +210,25 @@ export async function POST(request: Request) {
       )
     }
 
-    const uploadPath = `incoming/${crypto.randomUUID()}.${detected.ext}`
-    const { error: uploadError } = await admin.storage
+    const { data: photoObject, error: photoLookupError } = await admin.storage
       .from(STORY_SUBMISSIONS_BUCKET)
-      .upload(uploadPath, await photo.arrayBuffer(), {
-        contentType: detected.mime,
-        cacheControl: '3600',
-        upsert: false,
-      })
+      .info(requestedPhotoPath)
 
-    if (uploadError) {
-      console.error('Story submission photo upload failed', uploadError)
-      return NextResponse.json(
-        {
-          ok: false,
-          code: 'upload_failed',
-          message: 'We could not receive your photograph right now. Please try again, or send your story without it.',
-        },
-        { status: 502 },
-      )
+    if (photoLookupError || !photoObject) return photoFieldError()
+
+    const photoType = String(photoObject.contentType ?? '').toLowerCase()
+    const photoExtension = requestedPhotoPath.slice(requestedPhotoPath.lastIndexOf('.') + 1)
+    if (
+      !(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(photoType) ||
+      IMAGE_MIME_EXTENSIONS[photoType] !== photoExtension
+    ) {
+      return photoFieldError('Please choose a JPG, PNG, WebP or AVIF photograph.')
+    }
+    if (typeof photoObject.size === 'number' && photoObject.size > MAX_IMAGE_BYTES) {
+      return photoFieldError(`Photographs must be ${MAX_IMAGE_MB} MB or smaller.`)
     }
 
-    photoPath = uploadPath
+    photoPath = requestedPhotoPath
   }
 
   try {

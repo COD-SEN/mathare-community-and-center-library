@@ -1,6 +1,13 @@
 'use client'
 
-import { useActionState, useRef, useState, type ChangeEvent } from 'react'
+import {
+  useActionState,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react'
 import {
   CircleAlert,
   CircleCheck,
@@ -10,7 +17,11 @@ import {
   Send,
   X,
 } from 'lucide-react'
-import { saveStory } from '@/app/admin/actions'
+import {
+  discardStoryImageUploads,
+  prepareStoryImageUploads,
+  saveStory,
+} from '@/app/admin/actions'
 import { initialStoryFormState, type EditorStory } from '@/lib/admin-types'
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -20,8 +31,10 @@ import {
   MAX_IMAGE_MB,
   normaliseLineBreaks,
   relationshipOptions,
+  STORY_IMAGES_BUCKET,
   type RelationshipKey,
 } from '@/lib/stories'
+import { createClient } from '@/lib/supabase/client'
 import { MarkdownField } from './markdown-field'
 
 type EditorValues = {
@@ -81,13 +94,21 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
   const [removeCover, setRemoveCover] = useState(false)
   const [galleryFiles, setGalleryFiles] = useState<File[]>([])
   const [localErrors, setLocalErrors] = useState<Partial<Record<LocalErrorKey, string>>>({})
-  const [state, formAction, pending] = useActionState(saveStory, initialStoryFormState)
+  const [state, formAction, actionPending] = useActionState(saveStory, initialStoryFormState)
+  // Object paths of photographs the browser has already uploaded to Storage.
+  const [uploaded, setUploaded] = useState<{ coverPath: string | null; galleryPaths: string[] } | null>(
+    null,
+  )
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [isSubmitting, startTransition] = useTransition()
 
   const coverInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
   const isPublished = story?.status === 'published'
   const errors = state.fieldErrors ?? {}
+  const pending = uploading || isSubmitting || actionPending
 
   function setField<K extends keyof EditorValues>(key: K, value: EditorValues[K]) {
     setValues((current) => ({ ...current, [key]: value }))
@@ -120,6 +141,8 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
     setCoverFile(file)
     setCoverPreview(URL.createObjectURL(file))
     setRemoveCover(false)
+    setUploaded(null)
+    setUploadError(null)
     clearLocalError('cover')
   }
 
@@ -127,6 +150,8 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
     if (coverPreview) URL.revokeObjectURL(coverPreview)
     setCoverFile(null)
     setCoverPreview(null)
+    setUploaded(null)
+    setUploadError(null)
     clearLocalError('cover')
     if (coverInputRef.current) coverInputRef.current.value = ''
   }
@@ -162,11 +187,15 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
     }
 
     setGalleryFiles(files)
+    setUploaded(null)
+    setUploadError(null)
     clearLocalError('gallery')
   }
 
   function clearGallerySelection() {
     setGalleryFiles([])
+    setUploaded(null)
+    setUploadError(null)
     clearLocalError('gallery')
     if (galleryInputRef.current) galleryInputRef.current.value = ''
   }
@@ -178,20 +207,94 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
     clearLocalError('gallery')
   }
 
+  /**
+   * Photographs are sent straight from the browser to Supabase Storage with
+   * short-lived signed upload URLs, then their object paths are submitted to
+   * the save action. Sending files through the action itself exceeds the
+   * request body limit as soon as a real photograph is attached.
+   */
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    const formData = new FormData(event.currentTarget)
+    formData.set('intent', submitter?.value === 'published' ? 'published' : 'draft')
+    formData.delete('cover')
+    formData.delete('gallery')
+    setUploadError(null)
+
+    const coverToUpload = coverFile && !uploaded?.coverPath ? coverFile : null
+    const galleryToUpload = galleryFiles.length > 0 && !uploaded?.galleryPaths.length ? galleryFiles : []
+    let coverPath = uploaded?.coverPath ?? null
+    let galleryPaths = uploaded?.galleryPaths ?? []
+
+    if (coverToUpload || galleryToUpload.length > 0) {
+      setUploading(true)
+      try {
+        const prepared = await prepareStoryImageUploads([
+          ...(coverToUpload
+            ? [{ kind: 'cover' as const, type: coverToUpload.type, size: coverToUpload.size }]
+            : []),
+          ...galleryToUpload.map((file) => ({
+            kind: 'gallery' as const,
+            type: file.type,
+            size: file.size,
+          })),
+        ])
+        if (!prepared.ok) {
+          setUploadError(prepared.message)
+          return
+        }
+
+        const files = [...(coverToUpload ? [coverToUpload] : []), ...galleryToUpload]
+        const supabase = createClient()
+        const uploadedPaths: string[] = []
+
+        for (const [index, file] of files.entries()) {
+          const target = prepared.targets[index]
+          const { error } = await supabase.storage
+            .from(STORY_IMAGES_BUCKET)
+            .uploadToSignedUrl(target.path, target.token, file, {
+              contentType: file.type,
+              cacheControl: '31536000',
+            })
+
+          if (error) {
+            if (uploadedPaths.length > 0) void discardStoryImageUploads(uploadedPaths)
+            setUploadError('We could not upload that photograph. Check your connection and try again.')
+            return
+          }
+          uploadedPaths.push(target.path)
+        }
+
+        if (coverToUpload) coverPath = uploadedPaths[0]
+        if (galleryToUpload.length > 0) galleryPaths = uploadedPaths.slice(coverToUpload ? 1 : 0)
+        setUploaded({ coverPath, galleryPaths })
+      } finally {
+        setUploading(false)
+      }
+    }
+
+    if (coverPath) formData.set('coverUpload', coverPath)
+    if (galleryPaths.length > 0) formData.set('galleryUploads', JSON.stringify(galleryPaths))
+    startTransition(() => formAction(formData))
+  }
+
   const coverError = localErrors.cover ?? errors.cover
   const galleryError = localErrors.gallery ?? errors.gallery
 
   return (
-    <form action={formAction} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
       {story && <input type="hidden" name="storyId" value={story.id} />}
       <div className="grid min-w-0 gap-6">
-        {state.status === 'error' && state.message && (
+        {(uploadError || (state.status === 'error' && state.message)) && (
           <div
             role="alert"
             className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-white p-4 text-sm leading-relaxed text-destructive"
           >
             <CircleAlert size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-            <p>{state.message}</p>
+            <p>{uploadError ?? state.message}</p>
           </div>
         )}
 
@@ -734,7 +837,7 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
           {pending && (
             <p className="flex items-center gap-2 text-xs text-ink-soft" role="status">
               <CircleCheck size={14} aria-hidden="true" className="text-forest-mid" />
-              Uploading photographs and saving your story…
+              {uploading ? 'Uploading photographs…' : 'Saving your story…'}
             </p>
           )}
         </section>

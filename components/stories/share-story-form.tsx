@@ -10,8 +10,10 @@ import {
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
   relationshipOptions,
+  STORY_SUBMISSIONS_BUCKET,
   type RelationshipKey,
 } from '@/lib/stories'
+import { createClient } from '@/lib/supabase/client'
 
 type FieldKey = 'fullName' | 'email' | 'relationshipKey' | 'relationship' | 'title' | 'excerpt' | 'body' | 'permission' | 'photo'
 type FieldErrors = Partial<Record<FieldKey, string>>
@@ -151,20 +153,68 @@ export function ShareStoryForm() {
     setPending(true)
 
     try {
-      const payload = new FormData()
-      payload.set('fullName', values.fullName)
-      payload.set('email', values.email)
-      payload.set('relationshipKey', values.relationshipKey)
-      payload.set('relationship', values.relationship)
-      payload.set('title', values.title)
-      payload.set('excerpt', values.excerpt)
-      payload.set('body', values.body)
-      payload.set('permission', String(values.permission))
-      payload.set('website', String(formData.get('website') ?? ''))
-      payload.set('startedAt', String(startedAt.current))
-      if (photo) payload.set('photo', photo)
+      // The photograph goes straight from the browser to the private
+      // submissions bucket; the form itself is sent as a small JSON body.
+      let photoPath: string | null = null
+      if (photo) {
+        const targetResponse = await fetch('/api/stories/uploads', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ type: photo.type, size: photo.size }),
+        })
+        const target = (await targetResponse.json().catch(() => null)) as {
+          ok?: boolean
+          path?: string
+          token?: string
+          message?: string
+        } | null
 
-      const response = await fetch('/api/stories/submit', { method: 'POST', body: payload })
+        if (!targetResponse.ok || !target?.ok || !target.path || !target.token) {
+          setStatus({
+            kind: 'error',
+            message:
+              target?.message ??
+              'We could not start the photograph upload. Please try again, or send your story without it.',
+          })
+          return
+        }
+
+        const supabase = createClient()
+        const { error: uploadError } = await supabase.storage
+          .from(STORY_SUBMISSIONS_BUCKET)
+          .uploadToSignedUrl(target.path, target.token, photo, {
+            contentType: photo.type,
+            cacheControl: '3600',
+          })
+
+        if (uploadError) {
+          setStatus({
+            kind: 'error',
+            message:
+              'We could not upload your photograph. Please try again, or send your story without it.',
+          })
+          return
+        }
+        photoPath = target.path
+      }
+
+      const response = await fetch('/api/stories/submit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          fullName: values.fullName,
+          email: values.email,
+          relationshipKey: values.relationshipKey,
+          relationship: values.relationship,
+          title: values.title,
+          excerpt: values.excerpt,
+          body: values.body,
+          permission: values.permission,
+          website: String(formData.get('website') ?? ''),
+          startedAt: startedAt.current,
+          photoPath,
+        }),
+      })
       const result = (await response.json().catch(() => null)) as {
         ok?: boolean
         message?: string

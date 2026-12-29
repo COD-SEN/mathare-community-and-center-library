@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import {
   ACCEPTED_IMAGE_TYPES,
+  IMAGE_MIME_EXTENSIONS,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
   STORY_IMAGES_BUCKET,
@@ -188,6 +189,47 @@ export async function uploadPublicImage(
 
   const { data } = admin.storage.from(STORY_IMAGES_BUCKET).getPublicUrl(path)
   return { url: data.publicUrl, path }
+}
+
+const STORY_UPLOAD_PATH = /^stories\/[0-9a-f-]{36}\.(jpg|png|webp|avif)$/
+
+/** Shape of an object path minted by prepareStoryImageUploads. */
+export function isStoryImageUploadPath(value: unknown): value is string {
+  return typeof value === 'string' && STORY_UPLOAD_PATH.test(value)
+}
+
+/**
+ * Confirms a photograph that the browser uploaded straight to Storage and
+ * returns the public URL to save. Rejects anything that is not a real,
+ * correctly typed object in the story bucket.
+ */
+export async function resolveStoryImageUpload(
+  admin: SupabaseClient,
+  path: string,
+): Promise<{ url: string } | { error: string }> {
+  if (!isStoryImageUploadPath(path)) {
+    return { error: 'Please upload a JPG, PNG, WebP or AVIF photograph.' }
+  }
+
+  const bucket = admin.storage.from(STORY_IMAGES_BUCKET)
+  const { data, error } = await bucket.info(path)
+  if (error || !data) {
+    return { error: 'That photograph did not finish uploading. Please choose it again and save.' }
+  }
+
+  const contentType = String(data.contentType ?? '').toLowerCase()
+  const extension = path.slice(path.lastIndexOf('.') + 1)
+  if (
+    !(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(contentType) ||
+    IMAGE_MIME_EXTENSIONS[contentType] !== extension
+  ) {
+    return { error: 'Please upload a JPG, PNG, WebP or AVIF photograph.' }
+  }
+  if (typeof data.size === 'number' && data.size > MAX_IMAGE_BYTES) {
+    return { error: `Photographs must be ${MAX_IMAGE_MB} MB or smaller.` }
+  }
+
+  return { url: bucket.getPublicUrl(path).data.publicUrl }
 }
 
 export function storyImagePathFromUrl(url: string | null | undefined): string | null {
