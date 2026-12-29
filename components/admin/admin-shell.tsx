@@ -25,7 +25,6 @@ import {
   Images,
   Inbox,
   Info,
-  KeyRound,
   Landmark,
   LayoutDashboard,
   LogOut,
@@ -95,7 +94,6 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/administration/activity-logs': ScrollText,
   '/admin/administration/backups': Database,
   '/admin/administration/settings': Settings,
-  '/admin/change-password': KeyRound,
 }
 
 export type ShellNotification = {
@@ -393,13 +391,6 @@ export function AdminShell({
                   </span>
                 </div>
                 <div className="grid gap-1 p-2">
-                  <Link
-                    href="/admin/change-password"
-                    className="admin-nav-link !text-[var(--admin-ink)] hover:!bg-[var(--admin-neutral-soft)]"
-                  >
-                    <KeyRound size={15} aria-hidden="true" className="!text-[var(--admin-muted)]" />
-                    Change password
-                  </Link>
                   <Link
                     href="/admin/administration/notifications"
                     className="admin-nav-link !text-[var(--admin-ink)] hover:!bg-[var(--admin-neutral-soft)]"

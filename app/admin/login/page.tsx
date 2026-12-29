@@ -44,8 +44,8 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
       <p className="eyebrow auth-eyebrow">ADMINISTRATOR ACCESS</p>
       <h1>Administrator sign in</h1>
       <p className="auth-lede">
-        This area is reserved for authorised library administrators. Sign in with the username and
-        password issued by the library team.
+        This area is reserved for the library administrator. Sign in with the administrator
+        username and password.
       </p>
       {params.denied === '1' && (
         <p role="alert" className="auth-alert">

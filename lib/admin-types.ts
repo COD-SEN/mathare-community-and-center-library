@@ -22,10 +22,6 @@ export type StoryFormState = {
 
 export const initialStoryFormState: StoryFormState = { status: 'idle' }
 
-export type SetupState = { status: 'idle' | 'error'; message?: string }
-
-export const initialSetupState: SetupState = { status: 'idle' }
-
 export type EditorPhoto = {
   id: string
   imageUrl: string

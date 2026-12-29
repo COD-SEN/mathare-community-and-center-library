@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from 'next/server'
 import {
   ADMIN_HOME_PATH,
   ADMIN_LOGIN_PATH,
-  ADMIN_RESET_PASSWORD_PATH,
   LOGIN_PATH,
   STUDENT_DASHBOARD_PATH,
   sanitizeNextPath,
@@ -77,9 +76,8 @@ export async function updateSession(request: NextRequest) {
 
   const isAdminArea = pathname === ADMIN_HOME_PATH || pathname.startsWith(`${ADMIN_HOME_PATH}/`)
   const isAdminLogin = pathname === ADMIN_LOGIN_PATH
-  const isAdminPasswordReset = pathname === ADMIN_RESET_PASSWORD_PATH
 
-  if (isProtected && !user && !isAdminLogin && !isAdminPasswordReset) {
+  if (isProtected && !user && !isAdminLogin) {
     const url = request.nextUrl.clone()
     url.pathname = isAdminArea ? ADMIN_LOGIN_PATH : LOGIN_PATH
     url.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`

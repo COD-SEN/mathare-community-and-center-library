@@ -74,10 +74,6 @@ export function LoginForm({ next }: { next?: string }) {
       <p className="auth-switch">
         New to the library? <Link href="/auth/sign-up">Create an account</Link>
       </p>
-      <p className="auth-switch">
-        Setting up the first administrator account?{' '}
-        <Link href="/admin/setup">Claim administrator access</Link>
-      </p>
     </form>
   )
 }

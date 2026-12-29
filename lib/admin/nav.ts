@@ -104,7 +104,6 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: '/admin/administration/activity-logs', label: 'Activity Logs', capability: 'logs.view' },
       { href: '/admin/administration/backups', label: 'Backups', capability: 'backups.manage' },
       { href: '/admin/administration/settings', label: 'Settings', capability: 'settings.manage' },
-      { href: '/admin/change-password', label: 'Change Password' },
     ],
   },
 ]
@@ -120,5 +119,5 @@ export function firstAllowedPath(capabilities: Capability[]): string {
   for (const group of visibleNav(capabilities)) {
     for (const item of group.items) return item.href
   }
-  return '/admin/change-password'
+  return '/admin'
 }
