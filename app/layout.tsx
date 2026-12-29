@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { Inter, Merriweather } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import { SITE_URL, site } from '@/lib/site'
+import { themeInitScript } from '@/lib/theme'
 import './globals.css'
 
 const inter = Inter({
@@ -76,8 +77,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="bg-background">
+    <html lang="en" data-theme="green" suppressHydrationWarning className="bg-background">
       <body className={`${inter.variable} ${merriweather.variable} bg-background font-sans antialiased`}>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

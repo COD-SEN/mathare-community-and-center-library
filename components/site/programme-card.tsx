@@ -13,7 +13,7 @@ export function ProgrammeCard({ programme, showEnquiryLink = false }: ProgrammeC
   const { title, subtitle, description, image, icon } = programme
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow duration-300 hover:shadow-[0_22px_44px_-28px_rgba(18,44,33,0.45)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow duration-300 hover:shadow-brand-card">
       <div className="relative aspect-[16/9] overflow-hidden bg-cream-deep">
         <Image
           src={image}

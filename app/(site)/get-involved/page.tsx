@@ -74,7 +74,7 @@ export default function GetInvolvedPage() {
             <Link
               key={href}
               href={href}
-              className="group flex flex-col rounded-xl border border-line bg-white p-6 transition-shadow duration-300 hover:shadow-[0_22px_44px_-28px_rgba(18,44,33,0.45)]"
+              className="group flex flex-col rounded-xl border border-line bg-white p-6 transition-shadow duration-300 hover:shadow-brand-card"
             >
               <span className="grid size-11 place-items-center rounded-lg bg-forest text-cream">
                 <Icon size={20} aria-hidden="true" />

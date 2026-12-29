@@ -7,6 +7,7 @@ import { ChevronRight, Clock, Heart, Menu, Phone, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { primaryNav, site } from '@/lib/site'
 import { Logo } from './logo'
+import { ThemeSwitcher } from './theme-switcher'
 
 function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
@@ -44,20 +45,25 @@ export function SiteHeader() {
   return (
     <header>
       <div className="bg-forest-deep text-cream">
-        <div className="container flex min-h-9 items-center justify-between gap-4 text-xs">
-          <p className="font-medium tracking-[0.02em] text-cream/85">{site.motto}</p>
-          <div className="hidden items-center gap-5 text-cream/75 sm:flex">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock size={13} aria-hidden="true" />
-              {site.hours.days}, {site.hours.time}
-            </span>
-            <a
-              href={site.phoneHref}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-terracotta"
-            >
-              <Phone size={13} aria-hidden="true" />
-              {site.phone}
-            </a>
+        <div className="container flex min-h-9 items-center justify-between gap-3 py-1 text-xs max-[419px]:justify-center">
+          <p className="hidden min-w-0 truncate font-medium tracking-[0.02em] text-cream/85 min-[420px]:block">
+            {site.motto}
+          </p>
+          <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+            <ThemeSwitcher />
+            <div className="hidden items-center gap-5 text-cream/75 sm:flex">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock size={13} aria-hidden="true" />
+                {site.hours.days}, {site.hours.time}
+              </span>
+              <a
+                href={site.phoneHref}
+                className="hidden items-center gap-1.5 transition-colors hover:text-terracotta lg:inline-flex"
+              >
+                <Phone size={13} aria-hidden="true" />
+                {site.phone}
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -112,7 +118,7 @@ export function SiteHeader() {
         {menuOpen && (
           <div
             id="mobile-navigation"
-            className="absolute inset-x-0 top-full max-h-[calc(100dvh-6.5rem)] overflow-y-auto border-b border-line bg-cream shadow-[0_28px_48px_-24px_rgba(18,44,33,0.45)] lg:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-6.5rem)] overflow-y-auto border-b border-line bg-cream shadow-brand-menu lg:hidden"
           >
             <nav aria-label="Mobile" className="container py-2">
               <ul>

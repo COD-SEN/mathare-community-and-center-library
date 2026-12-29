@@ -8,7 +8,7 @@ export function StoryCard({ story }: { story: Story }) {
   const date = formatDate(story.date)
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow duration-300 hover:shadow-[0_22px_44px_-28px_rgba(18,44,33,0.45)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow duration-300 hover:shadow-brand-card">
       <Link href={`/news/${story.slug}`} className="flex h-full flex-col">
         {story.image ? (
           <div className="relative aspect-[16/9] overflow-hidden bg-cream-deep">
