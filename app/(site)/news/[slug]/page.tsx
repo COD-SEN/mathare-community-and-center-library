@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { Content } from 'v0-cms/react'
 import { Breadcrumbs } from '@/components/site/breadcrumbs'
 import { CtaBand } from '@/components/site/cta-band'
+import { FullPhoto } from '@/components/site/photo-frame'
 import { getStories, getStory } from '@/lib/content'
 import { formatDate } from '@/lib/format'
 import { pageMetadata } from '@/lib/metadata'
@@ -80,16 +80,12 @@ export default async function StoryPage({ params }: StoryPageProps) {
       <article className="container py-14 sm:py-16">
         <div className="mx-auto max-w-3xl">
           {story.image && (
-            <div className="relative mb-8 aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-cream-deep">
-              <Image
-                src={story.image}
-                alt={story.title}
-                fill
-                sizes="(min-width: 768px) 768px, 100vw"
-                preload
-                className="object-cover"
-              />
-            </div>
+            <FullPhoto
+              src={story.image}
+              alt={story.title}
+              priority
+              className="mb-8 rounded-2xl border border-line"
+            />
           )}
 
           {story.body.trim() ? (

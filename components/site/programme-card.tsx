@@ -10,7 +10,7 @@ type ProgrammeCardProps = {
 }
 
 export function ProgrammeCard({ programme, showEnquiryLink = false }: ProgrammeCardProps) {
-  const { title, subtitle, description, image, imageAlt, imagePosition, icon } = programme
+  const { title, subtitle, description, image, imageAlt, icon } = programme
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow duration-300 hover:shadow-brand-card">
@@ -20,8 +20,7 @@ export function ProgrammeCard({ programme, showEnquiryLink = false }: ProgrammeC
           alt={imageAlt ?? `Photograph from the ${title} programme at Mathare Community Centre Library`}
           fill
           sizes="(min-width: 1024px) 560px, (min-width: 640px) 50vw, 100vw"
-          style={imagePosition ? { objectPosition: imagePosition } : undefined}
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="object-contain"
         />
       </div>
 

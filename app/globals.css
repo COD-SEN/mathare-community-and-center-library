@@ -2319,7 +2319,7 @@ a.admin-stat:hover {
   flex: none;
   border-radius: 9px;
   border: 1px solid var(--admin-border);
-  object-fit: cover;
+  object-fit: contain;
   background: var(--admin-neutral-soft);
 }
 
@@ -2328,7 +2328,7 @@ a.admin-stat:hover {
   height: 160px;
   border-radius: 10px;
   border: 1px solid var(--admin-border);
-  object-fit: cover;
+  object-fit: contain;
   background: var(--admin-neutral-soft);
 }
 

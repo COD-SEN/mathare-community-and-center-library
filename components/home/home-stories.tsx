@@ -30,7 +30,7 @@ function LeadStory({ story }: { story: StorySummary }) {
             alt={portraitAlt(story)}
             fill
             sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw"
-            className="object-cover"
+            className="object-contain"
           />
         ) : (
           <span className="absolute inset-0 flex flex-col justify-end bg-forest-deep p-6">
@@ -90,7 +90,7 @@ function CompactStory({ story }: { story: StorySummary }) {
             alt=""
             fill
             sizes="80px"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+            className="object-contain"
           />
         ) : (
           <span className="grid size-full place-items-center bg-forest-deep text-accent-on-dark">

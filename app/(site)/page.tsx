@@ -403,7 +403,7 @@ export default async function HomePage() {
                       width={640}
                       height={360}
                       sizes="(min-width: 768px) 33vw, 100vw"
-                      className="h-44 w-full object-cover"
+                      className="h-44 w-full bg-cream-deep object-contain"
                     />
                   )}
                   <div className="flex flex-1 flex-col p-5">

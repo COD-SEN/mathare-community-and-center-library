@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState, type ChangeEvent } from 'react'
 import { LoaderCircle, UploadCloud } from 'lucide-react'
 import { uploadMediaAction, type MediaUploadState } from '@/app/admin/(dashboard)/actions/media'
+import { LocalPhotoPreview } from '@/components/ui/local-photo-preview'
 import { runClientAction } from '@/lib/action-client'
 
 const initialState: MediaUploadState = { status: 'idle' }
@@ -16,6 +17,11 @@ async function uploadAction(prev: MediaUploadState, formData: FormData): Promise
 
 export function MediaUploadForm({ albums }: { albums: { id: string; name: string }[] }) {
   const [state, formAction, pending] = useActionState(uploadAction, initialState)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+
+  function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
+    setSelectedFiles(Array.from(event.target.files ?? []))
+  }
 
   return (
     <form action={formAction} className="grid gap-5">
@@ -37,11 +43,24 @@ export function MediaUploadForm({ albums }: { albums: { id: string; name: string
           multiple
           required
           className="admin-input"
+          onChange={handleFilesChange}
         />
         <p className="admin-hint">
           JPG, PNG, WebP or AVIF, up to 8 MB each. Up to 20 photographs at a time. Original files
           are stored unchanged in the library&apos;s existing story-images storage bucket.
         </p>
+        {selectedFiles.length > 0 && (
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {selectedFiles.map((file, index) => (
+              <li key={`${file.name}-${index}`} className="min-w-0">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-neutral-soft)]">
+                  <LocalPhotoPreview file={file} className="size-full object-contain" />
+                </div>
+                <p className="mt-1 truncate text-xs text-[var(--admin-muted)]">{file.name}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="admin-field-grid">

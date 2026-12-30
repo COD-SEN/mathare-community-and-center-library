@@ -23,6 +23,7 @@ import {
   relationshipOptions,
   type RelationshipKey,
 } from '@/lib/stories'
+import { LocalPhotoPreview } from '@/components/ui/local-photo-preview'
 import { MarkdownField } from './markdown-field'
 
 type EditorValues = {
@@ -403,7 +404,7 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
                 <img
                   src={coverPreview}
                   alt="Preview of the new cover photograph"
-                  className="max-h-[340px] w-full bg-cream-deep object-cover"
+                  className="mx-auto block h-auto max-h-[340px] w-auto max-w-full bg-cream-deep object-contain"
                 />
                 <div className="flex items-center justify-between gap-3 border-t border-line bg-white px-3.5 py-2.5">
                   <span className="min-w-0 truncate text-sm text-ink">{coverFile?.name}</span>
@@ -423,7 +424,7 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
                 <img
                   src={story.coverImageUrl}
                   alt={story.coverImageAlt || 'Current cover photograph'}
-                  className="max-h-[340px] w-full bg-cream-deep object-cover"
+                  className="mx-auto block h-auto max-h-[340px] w-auto max-w-full bg-cream-deep object-contain"
                 />
                 <div className="border-t border-line bg-white px-3.5 py-2.5">
                   <label className="flex items-center gap-2.5 text-sm text-ink">
@@ -519,7 +520,7 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
                       <img
                         src={photo.imageUrl}
                         alt={photo.altText || photo.caption || `Gallery photograph ${index + 1}`}
-                        className="aspect-[4/3] w-full object-cover"
+                        className="aspect-[4/3] w-full bg-cream-deep object-contain"
                       />
                       <div className="grid gap-3 p-3.5">
                         <div>
@@ -626,10 +627,16 @@ export function StoryEditor({ story }: { story: EditorStory | null }) {
                       Clear selection
                     </button>
                   </div>
-                  <ul className="mt-2 grid gap-1 text-xs text-ink-soft">
+                  <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {galleryFiles.map((file, index) => (
-                      <li key={`${file.name}-${index}`} className="truncate">
-                        {file.name}
+                      <li key={`${file.name}-${index}`} className="min-w-0">
+                        <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-line bg-cream-deep">
+                          <LocalPhotoPreview
+                            file={file}
+                            className="size-full object-contain"
+                          />
+                        </div>
+                        <p className="mt-1 truncate text-xs text-ink-soft">{file.name}</p>
                       </li>
                     ))}
                   </ul>

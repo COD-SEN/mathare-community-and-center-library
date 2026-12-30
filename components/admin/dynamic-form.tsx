@@ -1,9 +1,10 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { LoaderCircle, Save } from 'lucide-react'
 import { saveEntityAction } from '@/app/admin/(dashboard)/actions/entities'
 import { saveContentAction } from '@/app/admin/(dashboard)/actions/content'
+import { LocalPhotoPreview } from '@/components/ui/local-photo-preview'
 import { runClientAction } from '@/lib/action-client'
 import {
   linesToText,
@@ -34,6 +35,46 @@ function toDatetimeLocal(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   return date.toISOString().slice(0, 16)
+}
+
+function ImageFieldControl({
+  id,
+  name,
+  value,
+  accept,
+}: {
+  id: string
+  name: string
+  value: string
+  accept: string
+}) {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+
+  return (
+    <div className="grid gap-2">
+      <input type="hidden" name={`current_${name}`} value={value} />
+      {selectedFile ? (
+        <LocalPhotoPreview file={selectedFile} className="admin-thumb-lg block" />
+      ) : value ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="Current upload" className="admin-thumb-lg" loading="lazy" />
+      ) : null}
+      <input
+        id={id}
+        name={name}
+        type="file"
+        accept={accept}
+        className="admin-input"
+        onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
+      />
+      {value && (
+        <label className="admin-check">
+          <input type="checkbox" name={`remove_${name}`} />
+          <span>Remove photograph when saving</span>
+        </label>
+      )}
+    </div>
+  )
 }
 
 function fieldValue(
@@ -152,36 +193,30 @@ export function DynamicForm({
                         </option>
                       ))}
                     </select>
-                  ) : field.type === 'image' || field.type === 'file' ? (
+                  ) : field.type === 'image' ? (
+                    <ImageFieldControl
+                      id={id}
+                      name={field.name}
+                      value={value}
+                      accept={field.accept ?? 'image/jpeg,image/png,image/webp,image/avif'}
+                    />
+                  ) : field.type === 'file' ? (
                     <div className="grid gap-2">
                       <input type="hidden" name={`current_${field.name}`} value={value} />
-                      {field.type === 'image' && value ? (
-                        <img
-                          src={value}
-                          alt="Current upload"
-                          className="admin-thumb-lg"
-                          loading="lazy"
-                        />
-                      ) : null}
-                      {field.type === 'file' && value ? (
+                      {value ? (
                         <p className="admin-hint break-all">Current file: {value}</p>
                       ) : null}
                       <input
                         id={id}
                         name={field.name}
                         type="file"
-                        accept={
-                          field.accept ??
-                          (field.type === 'image' ? 'image/jpeg,image/png,image/webp,image/avif' : undefined)
-                        }
+                        accept={field.accept}
                         className="admin-input"
                       />
                       {value && (
                         <label className="admin-check">
                           <input type="checkbox" name={`remove_${field.name}`} />
-                          <span>
-                            Remove {field.type === 'image' ? 'photograph' : 'document'} when saving
-                          </span>
+                          <span>Remove document when saving</span>
                         </label>
                       )}
                     </div>
