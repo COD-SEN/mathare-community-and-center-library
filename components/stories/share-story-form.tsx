@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { CircleAlert, CircleCheck, ImagePlus, LoaderCircle, Send, X } from 'lucide-react'
+import { LocalPhotoPreview } from '@/components/ui/local-photo-preview'
 import { storySubmissionSchema } from '@/lib/stories-submission'
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -470,17 +471,22 @@ export function ShareStoryForm() {
           )}
 
           {photo && (
-            <div className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-cream px-3 py-2.5 text-sm text-ink">
-              <ImagePlus size={17} aria-hidden="true" className="shrink-0 text-forest-mid" />
-              <span className="min-w-0 flex-1 truncate">{photo.name}</span>
-              <button
-                type="button"
-                onClick={removePhoto}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-destructive hover:bg-white"
-              >
-                <X size={13} aria-hidden="true" />
-                Remove
-              </button>
+            <div className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
+              <div className="flex items-center justify-center bg-cream-deep">
+                <LocalPhotoPreview file={photo} />
+              </div>
+              <div className="flex items-center gap-3 border-t border-line bg-cream px-3 py-2.5 text-sm text-ink">
+                <ImagePlus size={17} aria-hidden="true" className="shrink-0 text-forest-mid" />
+                <span className="min-w-0 flex-1 truncate">{photo.name}</span>
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-destructive hover:bg-white"
+                >
+                  <X size={13} aria-hidden="true" />
+                  Remove
+                </button>
+              </div>
             </div>
           )}
         </div>

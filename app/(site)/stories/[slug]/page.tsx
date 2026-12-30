@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, PenLine } from 'lucide-react'
 import { Content } from 'v0-cms/react'
 import { Breadcrumbs } from '@/components/site/breadcrumbs'
 import { CtaBand } from '@/components/site/cta-band'
+import { FullPhoto } from '@/components/site/photo-frame'
 import { StoryCard, coverAltText } from '@/components/stories/story-card'
 import { formatDate } from '@/lib/format'
 import { pageMetadata } from '@/lib/metadata'
@@ -95,16 +95,12 @@ export default async function StoryPage({ params }: StoryPageProps) {
             <div className="min-w-0">
               {story.coverImageUrl && (
                 <figure className="mb-9">
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-cream-deep">
-                    <Image
-                      src={story.coverImageUrl}
-                      alt={coverAltText(story)}
-                      fill
-                      priority
-                      sizes="(min-width: 1024px) 760px, 100vw"
-                      className="object-cover"
-                    />
-                  </div>
+                  <FullPhoto
+                    src={story.coverImageUrl}
+                    alt={coverAltText(story)}
+                    priority
+                    className="rounded-2xl border border-line"
+                  />
                 </figure>
               )}
 
@@ -129,19 +125,15 @@ export default async function StoryPage({ params }: StoryPageProps) {
                   <div className="mt-6 grid gap-6">
                     {story.photos.map((photo, index) => (
                       <figure key={photo.id}>
-                        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-cream-deep">
-                          <Image
-                            src={photo.imageUrl}
-                            alt={
-                              photo.altText ||
-                              photo.caption ||
-                              `Photograph ${index + 1} shared with ${story.fullName}'s story.`
-                            }
-                            fill
-                            sizes="(min-width: 1024px) 760px, 100vw"
-                            className="object-cover"
-                          />
-                        </div>
+                        <FullPhoto
+                          src={photo.imageUrl}
+                          alt={
+                            photo.altText ||
+                            photo.caption ||
+                            `Photograph ${index + 1} shared with ${story.fullName}'s story.`
+                          }
+                          className="rounded-2xl border border-line"
+                        />
                         {photo.caption && (
                           <figcaption className="mt-2.5 text-sm leading-relaxed text-ink-soft">
                             {photo.caption}

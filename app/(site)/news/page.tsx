@@ -156,7 +156,7 @@ export default async function NewsPage() {
                       width={640}
                       height={360}
                       sizes="(min-width: 1024px) 33vw, 100vw"
-                      className="h-44 w-full object-cover"
+                      className="h-44 w-full bg-cream-deep object-contain"
                     />
                   )}
                   <div className="flex flex-1 flex-col p-6">
@@ -205,7 +205,7 @@ export default async function NewsPage() {
                         width={400}
                         height={400}
                         sizes="180px"
-                        className="h-full min-h-40 w-full object-cover"
+                        className="h-full min-h-40 w-full bg-cream-deep object-contain"
                       />
                     ) : (
                       <div className="grid min-h-40 place-items-center bg-cream-deep text-forest">

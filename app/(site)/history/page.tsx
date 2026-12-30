@@ -387,7 +387,7 @@ export default async function HistoryPage() {
                         width={360}
                         height={240}
                         sizes="(min-width: 640px) 220px, 100vw"
-                        className="h-auto w-full rounded-xl border border-line object-cover sm:w-52"
+                        className="h-auto w-full rounded-xl border border-line bg-cream-deep object-contain sm:w-52"
                       />
                     )}
                   </div>

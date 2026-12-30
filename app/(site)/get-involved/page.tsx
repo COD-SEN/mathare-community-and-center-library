@@ -367,7 +367,7 @@ export default async function GetInvolvedPage() {
                       width={720}
                       height={420}
                       sizes="(min-width: 1024px) 50vw, 100vw"
-                      className="mt-5 h-56 w-full rounded-xl border border-line object-cover"
+                      className="mt-5 h-56 w-full rounded-xl border border-line bg-cream-deep object-contain"
                     />
                   )}
                 </article>

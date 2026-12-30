@@ -158,7 +158,7 @@ export function GalleryBrowser({ photos }: { photos: GalleryPhoto[] }) {
                   setOpenIndex(index)
                 }}
                 aria-label={`Open larger view of: ${photo.title}`}
-                className="group block w-full cursor-zoom-in overflow-hidden"
+                className="block w-full cursor-zoom-in overflow-hidden"
               >
                 <Image
                   src={photo.image}
@@ -166,7 +166,7 @@ export function GalleryBrowser({ photos }: { photos: GalleryPhoto[] }) {
                   width={size.width}
                   height={size.height}
                   sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 100vw"
-                  className="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03]"
+                  className="h-auto w-full"
                 />
               </button>
               <figcaption className="px-4 py-3">

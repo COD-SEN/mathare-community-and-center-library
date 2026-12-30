@@ -311,7 +311,7 @@ export default async function AboutPage() {
                         alt=""
                         width={44}
                         height={44}
-                        className="size-11 rounded-full object-cover"
+                        className="size-11 shrink-0 rounded-lg border border-line bg-cream-deep object-contain"
                       />
                     )}
                     <div>
