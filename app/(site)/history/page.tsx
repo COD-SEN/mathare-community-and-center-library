@@ -381,14 +381,15 @@ export default async function HistoryPage() {
                       </p>
                     </div>
                     {milestone.image_url && (
-                      <Image
-                        src={milestone.image_url}
-                        alt={milestone.image_alt ?? milestone.title}
-                        width={360}
-                        height={240}
-                        sizes="(min-width: 640px) 220px, 100vw"
-                        className="h-auto w-full rounded-xl border border-line bg-cream-deep object-contain sm:w-52"
-                      />
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line bg-cream-deep sm:w-52">
+                        <Image
+                          src={milestone.image_url}
+                          alt={milestone.image_alt ?? milestone.title}
+                          fill
+                          sizes="(min-width: 640px) 208px, 100vw"
+                          className="object-cover"
+                        />
+                      </div>
                     )}
                   </div>
                 </li>

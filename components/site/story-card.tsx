@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, BookOpen } from 'lucide-react'
 import type { Story } from '@/lib/content'
 import { formatDate } from '@/lib/format'
-import { ContainedPhoto } from './photo-frame'
+import { CoverPhoto } from './photo-frame'
 
 export function StoryCard({ story }: { story: Story }) {
   const date = formatDate(story.date)
@@ -11,11 +11,12 @@ export function StoryCard({ story }: { story: Story }) {
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow duration-300 hover:shadow-brand-card">
       <Link href={`/news/${story.slug}`} className="flex h-full flex-col">
         {story.image ? (
-          <ContainedPhoto
+          <CoverPhoto
             src={story.image}
             alt={story.title}
-            sizes="(min-width: 1024px) 560px, (min-width: 640px) 50vw, 100vw"
-            frameClassName="aspect-[16/9]"
+            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+            frameClassName="aspect-[16/10]"
+            position="center 35%"
           />
         ) : (
           <div className="placeholder-frame aspect-[16/9] p-5">

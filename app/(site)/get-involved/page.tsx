@@ -361,14 +361,15 @@ export default async function GetInvolvedPage() {
                     </p>
                   )}
                   {area.image_url && (
-                    <Image
-                      src={area.image_url}
-                      alt=""
-                      width={720}
-                      height={420}
-                      sizes="(min-width: 1024px) 50vw, 100vw"
-                      className="mt-5 h-56 w-full rounded-xl border border-line bg-cream-deep object-contain"
-                    />
+                    <div className="relative mt-5 aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-cream-deep">
+                      <Image
+                        src={area.image_url}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 50vw, 100vw"
+                        className="object-cover"
+                      />
+                    </div>
                   )}
                 </article>
               ))}
