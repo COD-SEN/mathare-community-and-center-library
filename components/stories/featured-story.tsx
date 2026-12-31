@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, Quote } from 'lucide-react'
 import { formatDate } from '@/lib/format'
 import { relationshipLabel, type StorySummary } from '@/lib/stories'
-import { ContainedPhoto } from '@/components/site/photo-frame'
+import { CoverPhoto } from '@/components/site/photo-frame'
 import { coverAltText } from './story-card'
 
 /**
@@ -18,15 +18,16 @@ export function FeaturedStory({ story }: { story: StorySummary }) {
     <article className="grid items-center gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
       <figure className="min-w-0">
         {story.coverImageUrl ? (
-          <ContainedPhoto
+          <CoverPhoto
             src={story.coverImageUrl}
             alt={coverAltText(story)}
             priority
             sizes="(min-width: 1024px) 580px, 100vw"
-            frameClassName="aspect-[4/3] rounded-2xl border border-line shadow-brand-card sm:aspect-[4/5]"
+            frameClassName="aspect-[4/3] rounded-2xl border border-line shadow-brand-card"
+            position="center top"
           />
         ) : (
-          <div className="placeholder-frame aspect-[4/3] p-8 sm:aspect-[4/5] lg:min-h-[520px]">
+          <div className="placeholder-frame aspect-[4/3] p-8">
             <Quote size={34} aria-hidden="true" className="relative text-terracotta" />
             <p className="relative mt-3 font-serif text-2xl font-bold leading-tight text-cream sm:text-3xl">
               {story.fullName}

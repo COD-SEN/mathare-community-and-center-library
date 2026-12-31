@@ -397,14 +397,15 @@ export default async function HomePage() {
                   className="flex flex-col overflow-hidden rounded-xl border border-line bg-cream"
                 >
                   {announcement.image_url && (
-                    <Image
-                      src={announcement.image_url}
-                      alt=""
-                      width={640}
-                      height={360}
-                      sizes="(min-width: 768px) 33vw, 100vw"
-                      className="h-44 w-full bg-cream-deep object-contain"
-                    />
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream-deep">
+                      <Image
+                        src={announcement.image_url}
+                        alt=""
+                        fill
+                        sizes="(min-width: 768px) 33vw, 100vw"
+                        className="object-cover"
+                      />
+                    </div>
                   )}
                   <div className="flex flex-1 flex-col p-5">
                     <p className="text-xs font-semibold text-ink-soft">

@@ -1,25 +1,26 @@
 import Image from 'next/image'
 
-type ContainedPhotoProps = {
+type CoverPhotoProps = {
   src: string
   alt: string
   sizes: string
   frameClassName?: string
   priority?: boolean
+  position?: string
 }
 
 /**
- * Shows a photograph in full inside a fixed-ratio frame. Any space left over by
- * object-contain is filled with the site's soft brand tint rather than by
- * cropping the photo.
+ * Fills its frame edge to edge. The photograph is cropped to the frame ratio
+ * around `position`, so cards of the same kind stay the same shape.
  */
-export function ContainedPhoto({
+export function CoverPhoto({
   src,
   alt,
   sizes,
   frameClassName = 'aspect-[4/3]',
   priority = false,
-}: ContainedPhotoProps) {
+  position = 'center',
+}: CoverPhotoProps) {
   return (
     <div className={`relative w-full overflow-hidden bg-cream-deep ${frameClassName}`}>
       <Image
@@ -28,7 +29,8 @@ export function ContainedPhoto({
         fill
         sizes={sizes}
         {...(priority ? { preload: true } : {})}
-        className="object-contain"
+        style={{ objectPosition: position }}
+        className="object-cover"
       />
     </div>
   )
@@ -42,14 +44,13 @@ type FullPhotoProps = {
 }
 
 /**
- * Shows a photograph at its own aspect ratio, filling the available column
- * width and capped to the viewport height so tall portraits stay usable. The
- * whole photo is always visible and centred, with any leftover space showing
- * the site's soft brand tint.
+ * Shows the complete photograph at its own proportions, centred in the column.
+ * Tall portraits are capped to a comfortable viewing height so they never
+ * overwhelm the story text; the original image is never cropped or stretched.
  */
 export function FullPhoto({ src, alt, className = '', priority = false }: FullPhotoProps) {
   return (
-    <div className={`overflow-hidden bg-cream-deep ${className}`}>
+    <div className="flex justify-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -57,7 +58,7 @@ export function FullPhoto({ src, alt, className = '', priority = false }: FullPh
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
-        className="block h-auto max-h-[80vh] w-full object-contain"
+        className={`block h-auto max-h-[min(72vh,640px)] w-auto max-w-full object-contain ${className}`}
       />
     </div>
   )

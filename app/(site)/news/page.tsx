@@ -150,14 +150,15 @@ export default async function NewsPage() {
                   className="flex flex-col overflow-hidden rounded-xl border border-line bg-cream"
                 >
                   {announcement.image_url && (
-                    <Image
-                      src={announcement.image_url}
-                      alt=""
-                      width={640}
-                      height={360}
-                      sizes="(min-width: 1024px) 33vw, 100vw"
-                      className="h-44 w-full bg-cream-deep object-contain"
-                    />
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream-deep">
+                      <Image
+                        src={announcement.image_url}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 33vw, 100vw"
+                        className="object-cover"
+                      />
+                    </div>
                   )}
                   <div className="flex flex-1 flex-col p-6">
                     <p className="text-xs font-semibold text-ink-soft">
@@ -199,14 +200,15 @@ export default async function NewsPage() {
                     className="grid gap-4 overflow-hidden rounded-xl border border-line bg-white sm:grid-cols-[180px_1fr]"
                   >
                     {event.image_url ? (
-                      <Image
-                        src={event.image_url}
-                        alt={`Poster for ${event.title}`}
-                        width={400}
-                        height={400}
-                        sizes="180px"
-                        className="h-full min-h-40 w-full bg-cream-deep object-contain"
-                      />
+                      <div className="relative min-h-44 w-full overflow-hidden bg-cream-deep sm:h-full">
+                        <Image
+                          src={event.image_url}
+                          alt={`Poster for ${event.title}`}
+                          fill
+                          sizes="180px"
+                          className="object-cover"
+                        />
+                      </div>
                     ) : (
                       <div className="grid min-h-40 place-items-center bg-cream-deep text-forest">
                         <CalendarDays size={28} aria-hidden="true" />

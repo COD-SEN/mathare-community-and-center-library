@@ -1,11 +1,11 @@
 import Image from 'next/image'
-import { photoDimensions } from '@/lib/photos'
 
 export type PhotoGridItem = {
   src: string
   alt: string
   caption?: string
   sizes?: string
+  position?: string
 }
 
 type PhotoGridProps = {
@@ -28,29 +28,28 @@ const defaultSizes = {
 export function PhotoGrid({ photos, columns = 3 }: PhotoGridProps) {
   return (
     <div className={`grid items-start gap-5 ${columnClasses[columns]}`}>
-      {photos.map((photo) => {
-        const size = photoDimensions(photo.src)
-        return (
-          <figure
-            key={photo.src}
-            className="overflow-hidden rounded-xl border border-line bg-white"
-          >
+      {photos.map((photo) => (
+        <figure
+          key={photo.src}
+          className="overflow-hidden rounded-xl border border-line bg-white"
+        >
+          <div className="relative aspect-[4/3] overflow-hidden bg-cream-deep">
             <Image
               src={photo.src}
               alt={photo.alt}
-              width={size.width}
-              height={size.height}
+              fill
               sizes={photo.sizes ?? defaultSizes[columns]}
-              className="h-auto w-full"
+              style={{ objectPosition: photo.position ?? 'center 35%' }}
+              className="object-cover"
             />
-            {photo.caption && (
-              <figcaption className="border-t border-line px-4 py-3 text-sm leading-relaxed text-ink-soft">
-                {photo.caption}
-              </figcaption>
-            )}
-          </figure>
-        )
-      })}
+          </div>
+          {photo.caption && (
+            <figcaption className="border-t border-line px-4 py-3 text-sm leading-relaxed text-ink-soft">
+              {photo.caption}
+            </figcaption>
+          )}
+        </figure>
+      ))}
     </div>
   )
 }

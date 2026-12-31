@@ -70,23 +70,14 @@ export function HeroSlideshow({ photos }: { photos: SlideshowPhoto[] }) {
                 active ? 'opacity-100' : 'opacity-0'
               }`}
             >
-              {/* Blurred copy of the same photograph fills the frame around the uncropped image */}
-              <Image
-                src={photo.src}
-                alt=""
-                aria-hidden="true"
-                fill
-                sizes="(min-width: 1024px) 560px, 100vw"
-                className="scale-110 object-cover opacity-45 blur-2xl"
-              />
-              <div className="absolute inset-0 bg-forest-deep/30" aria-hidden="true" />
               <Image
                 src={photo.src}
                 alt={photo.alt}
                 fill
                 preload={i === 0}
                 sizes="(min-width: 1024px) 560px, 100vw"
-                className="object-contain"
+                style={{ objectPosition: 'center 35%' }}
+                className="object-cover"
               />
             </div>
           )

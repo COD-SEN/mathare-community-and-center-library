@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, Quote } from 'lucide-react'
 import { formatDate } from '@/lib/format'
 import { relationshipLabel, type StorySummary } from '@/lib/stories'
-import { ContainedPhoto } from '@/components/site/photo-frame'
+import { CoverPhoto } from '@/components/site/photo-frame'
 
 export function coverAltText(story: Pick<StorySummary, 'coverImageAlt' | 'fullName' | 'title'>) {
   return (
@@ -18,11 +18,12 @@ export function StoryCard({ story }: { story: StorySummary }) {
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow duration-300 hover:shadow-brand-card">
       <Link href={`/stories/${story.slug}`} className="flex h-full flex-col">
         {story.coverImageUrl ? (
-          <ContainedPhoto
+          <CoverPhoto
             src={story.coverImageUrl}
             alt={coverAltText(story)}
             sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
             frameClassName="aspect-[4/3]"
+            position="center top"
           />
         ) : (
           <div className="placeholder-frame aspect-[4/3] p-5">

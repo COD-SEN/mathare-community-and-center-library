@@ -20,7 +20,7 @@ function LeadStory({ story }: { story: StorySummary }) {
     <article className="grid h-full overflow-hidden rounded-2xl border border-line bg-cream md:grid-cols-[1.02fr_0.98fr]">
       <Link
         href={href}
-        className="relative block min-h-[240px] overflow-hidden bg-cream-deep md:min-h-full"
+        className="relative block aspect-[4/3] overflow-hidden bg-cream-deep md:aspect-auto md:h-full md:min-h-[300px]"
         aria-label={`Read ${story.fullName}'s story: ${story.title}`}
         tabIndex={-1}
       >
@@ -30,7 +30,8 @@ function LeadStory({ story }: { story: StorySummary }) {
             alt={portraitAlt(story)}
             fill
             sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw"
-            className="object-contain"
+            style={{ objectPosition: 'center top' }}
+            className="object-cover"
           />
         ) : (
           <span className="absolute inset-0 flex flex-col justify-end bg-forest-deep p-6">
@@ -90,7 +91,8 @@ function CompactStory({ story }: { story: StorySummary }) {
             alt=""
             fill
             sizes="80px"
-            className="object-contain"
+            style={{ objectPosition: 'center top' }}
+            className="object-cover"
           />
         ) : (
           <span className="grid size-full place-items-center bg-forest-deep text-accent-on-dark">
