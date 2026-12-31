@@ -42,12 +42,14 @@ type FullPhotoProps = {
 }
 
 /**
- * Shows a photograph at its own aspect ratio, capped to the viewport height so
- * tall portraits stay usable. The whole photo is always visible and centred.
+ * Shows a photograph at its own aspect ratio, filling the available column
+ * width and capped to the viewport height so tall portraits stay usable. The
+ * whole photo is always visible and centred, with any leftover space showing
+ * the site's soft brand tint.
  */
 export function FullPhoto({ src, alt, className = '', priority = false }: FullPhotoProps) {
   return (
-    <div className={`flex justify-center overflow-hidden bg-cream-deep ${className}`}>
+    <div className={`overflow-hidden bg-cream-deep ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -55,7 +57,7 @@ export function FullPhoto({ src, alt, className = '', priority = false }: FullPh
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
-        className="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
+        className="block h-auto max-h-[80vh] w-full object-contain"
       />
     </div>
   )
